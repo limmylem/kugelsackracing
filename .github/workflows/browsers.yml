@@ -27,7 +27,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { os: ubuntu-latest, browsers: 'chromium,firefox,webkit', channels: 'chrome,msedge', install: 'chromium firefox webkit', tag: linux }
+          - { os: ubuntu-24.04, browsers: 'chromium,firefox,webkit', channels: 'chrome,msedge', install: 'chromium firefox webkit', tag: linux }
           - { os: macos-latest, browsers: 'webkit,chromium', channels: '', install: 'webkit chromium', tag: macos }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 40

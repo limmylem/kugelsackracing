@@ -39,7 +39,7 @@ concurrency: { group: perf, cancel-in-progress: true }
 
 jobs:
   bench:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 100
     services:
       postgres:

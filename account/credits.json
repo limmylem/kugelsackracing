@@ -180,7 +180,7 @@
   },
   {
    "name": "Zod (the shared data formats)",
-   "version": "4.6.5",
+   "version": "4.6.7",
    "licence": "MIT",
    "url": "https://zod.dev",
    "by": "Colin McDonnell"
@@ -1631,7 +1631,7 @@
    },
    {
     "name": "body-parser",
-    "version": "2.3.0",
+    "version": "2.4.0",
     "licence": "MIT"
    },
    {
@@ -1861,22 +1861,22 @@
    },
    {
     "name": "fast-uri",
-    "version": "3.1.8",
+    "version": "3.1.9",
     "licence": "BSD-3-Clause"
    },
    {
     "name": "fast-uri",
-    "version": "4.2.1",
+    "version": "4.2.4",
     "licence": "BSD-3-Clause"
    },
    {
     "name": "fast-uri",
-    "version": "3.1.8",
+    "version": "3.1.9",
     "licence": "BSD-3-Clause"
    },
    {
     "name": "fastify",
-    "version": "5.12.5",
+    "version": "5.12.8",
     "licence": "MIT"
    },
    {
@@ -1901,7 +1901,7 @@
    },
    {
     "name": "find-my-way",
-    "version": "9.9.0",
+    "version": "9.10.2",
     "licence": "MIT"
    },
    {
@@ -1936,7 +1936,7 @@
    },
    {
     "name": "glob",
-    "version": "13.0.6",
+    "version": "13.0.7",
     "licence": "BlueOak-1.0.0"
    },
    {
@@ -1991,7 +1991,7 @@
    },
    {
     "name": "ip-address",
-    "version": "10.7.3",
+    "version": "10.7.7",
     "licence": "MIT"
    },
    {
@@ -2206,7 +2206,7 @@
    },
    {
     "name": "nodemailer",
-    "version": "10.0.15",
+    "version": "10.6.4",
     "licence": "MIT-0"
    },
    {
@@ -2366,7 +2366,7 @@
    },
    {
     "name": "qs",
-    "version": "6.16.0",
+    "version": "6.17.1",
     "licence": "BSD-3-Clause"
    },
    {
@@ -2426,7 +2426,7 @@
    },
    {
     "name": "ret",
-    "version": "0.5.0",
+    "version": "0.5.1",
     "licence": "MIT"
    },
    {
@@ -2461,7 +2461,7 @@
    },
    {
     "name": "safe-regex2",
-    "version": "5.1.1",
+    "version": "5.1.2",
     "licence": "MIT"
    },
    {
@@ -2676,7 +2676,7 @@
    },
    {
     "name": "ws",
-    "version": "8.22.0",
+    "version": "8.23.1",
     "licence": "MIT"
    },
    {
@@ -2691,7 +2691,7 @@
    },
    {
     "name": "zod",
-    "version": "4.6.5",
+    "version": "4.6.7",
     "licence": "MIT"
    }
   ]

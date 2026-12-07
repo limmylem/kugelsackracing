@@ -169,7 +169,7 @@ test('the same settings make the identical model: every kind, with kit pieces to
     const a = await shapeModel(def, null, ctx), b = await shapeModel(JSON.parse(JSON.stringify(def)), null, ctx);
     assert.equal(hash(a.glb), hash(b.glb), def.id);
     const kit = Object.entries(ctx.formulas.families[def.kind].shapeSettings).find(([, S]) => S?.kit);
-    const piece = kit && ctx.kits[def.kind]?.[kit[1].kit]?.[0];
+    const piece = kit && ctx.kits[def.kind]?.[kit[1].kit]?.find(p => p !== def.shape?.[kit[0]]); // (one the family doesn't use already)
     if (piece) {
       const d = { ...def, shape: { ...(def.shape ?? {}), [kit[0]]: piece } }, x = await shapeModel(d, null, ctx), y = await shapeModel(d, null, ctx);
       assert.equal(hash(x.glb), hash(y.glb), `${def.id} with ${piece}`);

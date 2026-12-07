@@ -28,7 +28,7 @@ env:
 
 jobs:
   record:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -50,7 +50,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { os: ubuntu-latest, browsers: 'chromium,firefox,webkit', install: 'chromium firefox webkit', tag: linux }
+          - { os: ubuntu-24.04, browsers: 'chromium,firefox,webkit', install: 'chromium firefox webkit', tag: linux }
           - { os: macos-latest, browsers: 'webkit', install: 'webkit', tag: macos }
     runs-on: ${{ matrix.os }}
     steps:
@@ -81,7 +81,7 @@ jobs:
 
   compare:
     needs: replay
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
