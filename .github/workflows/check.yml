@@ -26,7 +26,14 @@ jobs:
       - name: Production
         env:
           HSTS: ${{ (inputs.hsts || vars.HSTS == 'on') && 'on' || 'off' }}
+          SERVER: ${{ vars.SERVER == 'on' && 'on' || 'off' }}
         run: |
           hsts=(); [ "$HSTS" != on ] || hsts=(--hsts)
-          node tools/check-deploy.mjs --env production --game https://ognistrada.com --api https://api.ognistrada.com \
-            --tiles https://tiles.ognistrada.com --rt wss://rt.ognistrada.com --www "${hsts[@]}"
+          # (no game server for now unless the repository variable SERVER is "on": the game and the tiles only)
+          if [ "$SERVER" = on ]; then
+            node tools/check-deploy.mjs --env production --game https://ognistrada.com --api https://api.ognistrada.com \
+              --tiles https://tiles.ognistrada.com --rt wss://rt.ognistrada.com --www "${hsts[@]}"
+          else
+            node tools/check-deploy.mjs --env production --no-server --game https://ognistrada.com \
+              --tiles https://tiles.ognistrada.com --www "${hsts[@]}"
+          fi

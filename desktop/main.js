@@ -212,6 +212,12 @@ async function getJson(url) {
 }
 ipcMain.handle('launcher:info', () => ({ version: app.getVersion(), platform: process.platform, settings: { server: settings.server, fullscreen: settings.fullscreen, keepLauncher: settings.keepLauncher }, live: LIVE, playing: !!game }));
 ipcMain.handle('launcher:status', async () => {
+  // (a game built with no server — tools/build-site.mjs --no-server, its site/config.js saying "server":false — plays
+  // on its own: online play is off, and there's no API to ask)
+  try {
+    const r = await net.fetch(gameUrl() + 'site/config.js', { cache: 'no-store', signal: AbortSignal.timeout(8000) });
+    if (r.ok && /"server"\s*:\s*false/.test(await r.text())) return { state: 'up', note: 'Online play is off for now: your progress is kept on this computer.' };
+  } catch { /* the API's answer below says what's wrong */ }
   try {
     const { status, body } = await getJson(apiBase() + '/status');
     if (!body) return { state: 'down', message: `The server answered ${status}.` };

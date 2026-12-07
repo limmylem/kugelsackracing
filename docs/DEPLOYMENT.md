@@ -1,5 +1,27 @@
 # Deployment: the game online at ognistrada.com
 
+> **Now (since 2026-12-07): the game with no server.** OVHcloud terminated the VPS on 2026-11-09 and the PlanetScale
+> database was gone from 2026-11-08 (the nightly backups failed from then: "branch … does not exist"; the last good
+> one is R2 `ognistrada-backups/daily/2026-11-07.dump.gpg`, which R2 deletes about 2026-12-12 — the owner keeps a
+> downloaded copy). The owner's choice, 2026-12-07: **keep updating the game without a server for now**, and bring one
+> back when the game is nearly finished (the same plan, about US$10.50–11.50 a month, asked first).
+> - **How:** while the repository variable `SERVER` isn't `on`, `deploy.yml` uploads the files to R2 (step 1), builds
+>   the game with `tools/build-site.mjs --no-server` and publishes it to Pages (step 3), and checks it with
+>   `tools/check-deploy.mjs --no-server` (step 4); the server's steps (2, 5, 6) are skipped. `check.yml` checks the same
+>   way, and `backup.yml` skips (nothing to back up).
+> - **What players get:** the game as it plays with no server (`account/session.js`: `KR_SITE.server` false) — no
+>   sign-in, no online play or multiplayer, no news; their progress (money, cars, parts, quests) kept in their own
+>   browser, or in the launcher app on their computer. Driving, the garage, the shop and quests all work. Everyone
+>   starts afresh: what players had on the old server is only in the 2026-11-07 backup.
+> - **The launcher** says "Game online — Online play is off for now" (it reads the site's `site/config.js`).
+> - **Bringing a server back:** [DISASTER_RECOVERY.md](DISASTER_RECOVERY.md) "Rebuilding the server from scratch" and
+>   "The database gone" (the 2026-11-07 backup restored), the GitHub settings brought up to date (`SERVER_HOST`,
+>   `DATABASE_URL`, `SERVER_SSH_HOST_KEY` removed), then the repository variable **`SERVER` = `on`**: the next deploy
+>   deploys the server again and the game goes back to signing in. Nothing costs anything until then: Cloudflare (Pages,
+>   R2 within its free 10 GB) and GitHub are free.
+>
+> Everything below describes the game with its server, as it was until 2026-11-09 and will be again.
+
 > **Status: live for friends testing (invite-only) since 2026-10-10** (Phase 7 Step 5, approved by the owner on
 > 2026-10-08). Production only, no staging: the owner and up to ~5 friends at once, all in Australia. How it was set
 > up, and the record of its tests: [GO_LIVE.md](GO_LIVE.md). Since then: Phase 8 Step 1, the game's sound

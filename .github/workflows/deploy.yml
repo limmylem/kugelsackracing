@@ -13,6 +13,10 @@
 #      failure only a warning, the game and the server being live by then
 #   6. every part and car published (server/tools/publish-content.ts): what the files have now goes live, except what a
 #      person moved back to a draft in the admin page; its failure only a warning too
+# No game server for now (the owner's choice, 2026-12-07; the server and database were shut down on 2026-11-09): unless
+# the repository variable SERVER is "on", steps 2, 5 and 6 are skipped, the game is built with --no-server (it plays
+# as the local game: progress kept in the browser, no sign-in, no online play) and checked as such. Set SERVER to "on"
+# once a server and database are back (docs/DISASTER_RECOVERY.md).
 # Its settings (docs/GO_LIVE.md Part 5): the repository variables CLOUDFLARE_ACCOUNT_ID, SERVER_HOST, TURNSTILE_SITE_KEY,
 # HSTS ("on" once everything works over HTTPS), SENTRY_CLIENT_DSN (optional) and SERVER_SSH_HOST_KEY (optional: pins
 # the server's SSH key); the secrets CLOUDFLARE_API_TOKEN, DEPLOY_SSH_KEY, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY and
@@ -56,6 +60,7 @@ jobs:
       TILES: https://tiles.ognistrada.com
       RT: wss://rt.ognistrada.com
       HSTS: ${{ vars.HSTS == 'on' && 'on' || 'off' }}
+      SERVER: ${{ vars.SERVER == 'on' && 'on' || 'off' }}
     steps:
       - uses: actions/checkout@v4
         with: { ref: '${{ inputs.ref || github.sha }}' }
@@ -85,6 +90,7 @@ jobs:
             --header-upload "Cache-Control: public, max-age=3600"
 
       - name: 2a. SSH to the server
+        if: env.SERVER == 'on'
         env:
           DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
           SERVER_HOST: ${{ vars.SERVER_HOST }}
@@ -92,6 +98,7 @@ jobs:
         run: bash server/scripts/ssh-setup.sh
 
       - name: 2b. The server at this commit (the API, the real-time server, the tunnel)
+        if: env.SERVER == 'on'
         env:
           GHCR_USER: ${{ github.actor }}
           GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -120,7 +127,12 @@ jobs:
         # (GITHUB_SHA: the version the game shows is the commit deployed — a rollback's, not the run's)
         run: |
           hsts=(); [ "$HSTS" != on ] || hsts=(--hsts)
-          GITHUB_SHA="$SHA" node tools/build-site.mjs --env production --game "$GAME" --api "$API" --tiles "$TILES" --rt "$RT" "${hsts[@]}"
+          if [ "$SERVER" = on ]; then
+            GITHUB_SHA="$SHA" node tools/build-site.mjs --env production --game "$GAME" --api "$API" --tiles "$TILES" --rt "$RT" "${hsts[@]}"
+          else
+            echo "::notice title=No game server::built with --no-server (the repository variable SERVER isn't \"on\"): the game plays without sign-in or online play, progress kept in each browser"
+            GITHUB_SHA="$SHA" node tools/build-site.mjs --env production --no-server --game "$GAME" --tiles "$TILES" "${hsts[@]}"
+          fi
           npx --yes wrangler@4 pages deploy .cache/site/production --project-name ognistrada --branch main \
             --commit-hash "$SHA" --commit-message "$(git log -1 --format=%s "$SHA" | cut -c1-200)"
 
@@ -128,9 +140,14 @@ jobs:
         run: |
           sleep 20
           hsts=(); [ "$HSTS" != on ] || hsts=(--hsts)
-          node tools/check-deploy.mjs --env production --game "$GAME" --api "$API" --tiles "$TILES" --rt "$RT" --www "${hsts[@]}"
+          if [ "$SERVER" = on ]; then
+            node tools/check-deploy.mjs --env production --game "$GAME" --api "$API" --tiles "$TILES" --rt "$RT" --www "${hsts[@]}"
+          else
+            node tools/check-deploy.mjs --env production --no-server --version "$SHA" --game "$GAME" --tiles "$TILES" --www "${hsts[@]}"
+          fi
 
       - name: 5. The official multiplayer routes (server/tools/seed-mp-routes.ts — the regions in the game)
+        if: env.SERVER == 'on'
         continue-on-error: true
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
@@ -141,6 +158,7 @@ jobs:
           }
 
       - name: 6. Every part and car published (server/tools/publish-content.ts — the owner's choice, 2026-10-17)
+        if: env.SERVER == 'on'
         continue-on-error: true
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
@@ -153,7 +171,8 @@ jobs:
       - name: Deployed
         run: |
           echo "### Deployed ${SHA:0:7} to production" >> "$GITHUB_STEP_SUMMARY"
-          echo "$(git log -1 --format=%s "$SHA" | cut -c1-200) — the game at $GAME, the server's history: /opt/ognistrada/deployed.log" >> "$GITHUB_STEP_SUMMARY"
+          if [ "$SERVER" = on ]; then echo "$(git log -1 --format=%s "$SHA" | cut -c1-200) — the game at $GAME, the server's history: /opt/ognistrada/deployed.log" >> "$GITHUB_STEP_SUMMARY"
+          else echo "$(git log -1 --format=%s "$SHA" | cut -c1-200) — the game at $GAME, with no game server (the repository variable SERVER isn't \"on\")" >> "$GITHUB_STEP_SUMMARY"; fi
 
       - name: If it failed — rolling back
         if: failure()

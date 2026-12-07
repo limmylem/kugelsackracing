@@ -31,6 +31,11 @@
   docs/COSTS.md). The owner's step-by-step is docs/GO_LIVE.md: the owner makes every account and pays; setup and deploy
   workflows run only with the owner's approval, dry runs first. The owner and friends are in Australia (up to ~5
   playing at once); the domain is at Namecheap.
+- **No game server for now (the owner's choice, 2026-12-07):** OVHcloud terminated the VPS on 2026-11-09 and the
+  PlanetScale database went on 2026-11-08. Deploys publish the game without a server (`tools/build-site.mjs
+  --no-server`) until the repository variable `SERVER` is `on` (docs/DEPLOYMENT.md, the note at the top). When the
+  owner is close to finishing the game, raise bringing the server back (same plan, ask first: it costs money), with
+  the owner's downloaded copy of the last backup (2026-11-07) to restore.
 - **The repo is public:** never commit emails, tokens or secrets; they live in GitHub's secret settings only, and
   nobody should paste them into a chat.
 - **The two-network check** (deferred since Phase 7 Step 1) is part of Step 5's tests: two players on different

@@ -47,8 +47,12 @@ jobs:
       - id: s
         env:
           HAS_DB: ${{ secrets.DATABASE_URL != '' }}
+          SERVER: ${{ vars.SERVER == 'on' && 'on' || 'off' }}
         run: |
-          if [ "$HAS_DB" = true ]; then echo ok=true >> "$GITHUB_OUTPUT"
+          # (no game server for now — the owner's choice, 2026-12-07; the database was shut down on 2026-11-08: nothing to
+          # back up until the repository variable SERVER is "on" again, docs/DEPLOYMENT.md)
+          if [ "$SERVER" != on ]; then echo "::notice title=No backup::no game server or database for now (the repository variable SERVER isn't \"on\"): nothing to back up, skipped"
+          elif [ "$HAS_DB" = true ]; then echo ok=true >> "$GITHUB_OUTPUT"
           else echo "::notice title=No backup::the secret DATABASE_URL isn't set yet (docs/GO_LIVE.md Part 5): nothing to back up, skipped"; fi
 
   backup:

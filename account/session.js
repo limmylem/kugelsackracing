@@ -59,7 +59,9 @@ async function start({ api = createApi(), heartbeatMs = 60_000 } = {}) {
   // is there a server? (a page served on its own, by a plain file server, has none: the game as it was)
   // (the page came from the server a moment ago: no answer now is the server waking or the connection
   // gone — offline; only a "not found" means a page served without one)
-  try { A.config = await api.get('/client-config', { retries: 1 }); A.server = true; }
+  // (a site built with no game server — tools/build-site.mjs --no-server: KR_SITE.server false — doesn't even ask)
+  if (globalThis.KR_SITE?.server === false) A.server = false;
+  else try { A.config = await api.get('/client-config', { retries: 1 }); A.server = true; }
   catch (e) { A.server = e instanceof ApiError && e.status !== 404; }
   if (A.config) import('./sentry.js').then(m => m.initSentry(A.config)).catch(() => {});
   if (A.server && A.config) await A.refresh().catch(e => console.warn(`Couldn't ask the server who's playing: ${e.message}`));

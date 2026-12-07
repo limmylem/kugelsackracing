@@ -13,8 +13,8 @@ async function refreshStatus() {
   el.className = 'status checking'; $('statusText').textContent = 'Checking the server…';
   const s = await L.status();
   el.className = 'status ' + s.state;
-  $('statusText').textContent = { up: 'Server online', maintenance: 'Down for maintenance', down: 'Server having trouble', offline: 'Can\'t reach the server' }[s.state] || s.state;
-  $('playNote').textContent = s.state === 'up' ? (server === live ? '' : `Playing on ${server}`) : s.message || '';
+  $('statusText').textContent = s.note ? 'Game online' : { up: 'Server online', maintenance: 'Down for maintenance', down: 'Server having trouble', offline: 'Can\'t reach the server' }[s.state] || s.state;
+  $('playNote').textContent = s.state === 'up' ? (server === live ? s.note || '' : `Playing on ${server}`) : s.message || '';
 }
 
 async function refreshNews() {

@@ -12,10 +12,15 @@
 //   node tools/check-deploy.mjs [--www] [--hsts]
 //   (the addresses are production's unless given: --game https://ognistrada.com --api https://api.ognistrada.com
 //   --tiles https://tiles.ognistrada.com --rt wss://rt.ognistrada.com; --env production, the only one there is)
+//   node tools/check-deploy.mjs --no-server [--version <commit>] [--www] [--hsts]
+//   (no game server for now — tools/build-site.mjs --no-server: the game and the tiles only; the game says there's no
+//   server, multiplayer off, and its /api/v1/… is "not found", so it plays as the local game; --version: the commit
+//   the game should be)
 
 const args = process.argv.slice(2), opt = (n, d) => { const i = args.indexOf(n); return i >= 0 ? args[i + 1] : d; }, has = n => args.includes(n);
 const G = opt('--game', 'https://ognistrada.com'), API = opt('--api', 'https://api.ognistrada.com'), TILES = opt('--tiles', 'https://tiles.ognistrada.com');
 const RT = opt('--rt', 'wss://rt.ognistrada.com'), RT_HTTPS = RT.replace(/^wss:/, 'https:'), ENV = opt('--env', 'production');
+const NO_SERVER = has('--no-server'), VERSION = opt('--version', null);
 if (ENV !== 'production') { console.error('--env production (there is no other environment: docs/DEPLOYMENT.md)'); process.exit(2); }
 const EVIL = 'https://example.org';
 let failed = 0;
@@ -25,7 +30,7 @@ const tryIt = async (name, fn) => { try { await fn(); } catch (e) { check(false,
 const short = v => String(v ?? '?').slice(0, 7);
 
 // ---------- HTTPS everywhere ----------
-for (const [name, base] of [['the game', G], ['the API', `${API}/api/v1/health`], ['the tiles', `${TILES}/assets/map/sf/manifest.json`], ['real time', `${RT_HTTPS}/health`]]) {
+for (const [name, base] of [['the game', G], ...(NO_SERVER ? [] : [['the API', `${API}/api/v1/health`]]), ['the tiles', `${TILES}/assets/map/sf/manifest.json`], ...(NO_SERVER ? [] : [['real time', `${RT_HTTPS}/health`]])]) {
   await tryIt(`${name}: HTTPS`, async () => {
     const r = await get(base);                            // (a certificate that isn't valid fails here)
     check(r.status < 400, `${name}: HTTPS with a valid certificate`, `${new URL(base).host} → ${r.status}`);
@@ -41,7 +46,7 @@ if (has('--www')) await tryIt('www', async () => {
 
 // ---------- the API ----------
 let health = null;
-await tryIt('the API', async () => {
+if (!NO_SERVER) await tryIt('the API', async () => {
   health = await (await fetch(`${API}/api/v1/health`)).json();
   check(health.ok && health.env === ENV && health.db === 'ok', 'the API: healthy, production, its database answering', JSON.stringify(health));
   const ok = await fetch(`${API}/api/v1/health`, { headers: { origin: G } });
@@ -67,14 +72,25 @@ await tryIt('the game', async () => {
   // (a deploy's checks run moments after Pages took the game: its address can answer with the one before for a little
   // while — 2026-10-11, still the previous commit 20 s on — so the commit is asked again, for up to a minute)
   let { cfg, said } = await configOf();
-  for (let k = 0; k < 6 && health?.version && !String(health.version).startsWith(said.version ?? '-'); k++) { await new Promise(r => setTimeout(r, 10000)); ({ cfg, said } = await configOf()); }
-  const want = { env: ENV, api: API, game: G, tiles: TILES, rt: RT, multiplayer: true };
-  check(Object.entries(want).every(([k, v]) => said[k] === v), 'the game knows where everything is (multiplayer on)', cfg.trim().split('\n').pop().slice(0, 200));
-  check(!!health?.version && String(health.version).startsWith(said.version ?? '-'), 'the game is the commit the API runs', `game ${said.version} · API ${short(health?.version)}`);
+  const expect = NO_SERVER ? VERSION : health?.version;
+  for (let k = 0; k < 6 && expect && !String(expect).startsWith(said.version ?? '-'); k++) { await new Promise(r => setTimeout(r, 10000)); ({ cfg, said } = await configOf()); }
+  if (NO_SERVER) {
+    const want = { env: ENV, api: G, game: G, tiles: TILES, rt: '', multiplayer: false, server: false };
+    check(Object.entries(want).every(([k, v]) => said[k] === v), 'the game knows where everything is (no server: multiplayer off)', cfg.trim().split('\n').pop().slice(0, 200));
+    if (VERSION) check(String(VERSION).startsWith(said.version ?? '-'), 'the game is the commit deployed', `game ${said.version} · deployed ${short(VERSION)}`);
+    const none = await get(`${G}/api/v1/client-config`);
+    check(none.status === 404, 'no server: the game\'s /api/v1/… is "not found" (so it plays as the local game)', `${none.status}`);
+  } else {
+    const want = { env: ENV, api: API, game: G, tiles: TILES, rt: RT, multiplayer: true };
+    check(Object.entries(want).every(([k, v]) => said[k] === v), 'the game knows where everything is (multiplayer on)', cfg.trim().split('\n').pop().slice(0, 200));
+    check(!!health?.version && String(health.version).startsWith(said.version ?? '-'), 'the game is the commit the API runs', `game ${said.version} · API ${short(health?.version)}`);
+  }
   const asset = await get(`${G}/assets/map/sf/manifest.json`);
   check(asset.status === 302 && (asset.headers.get('location') ?? '').startsWith(TILES), 'the game\'s /assets/ goes to the tiles address', `${asset.status} → ${asset.headers.get('location')}`);
-  const admin = await get(`${G}/admin/`);
-  check([301, 302].includes(admin.status) && (admin.headers.get('location') ?? '').startsWith(API), 'the game\'s /admin/ goes to the API\'s', `${admin.status}`);
+  if (!NO_SERVER) {
+    const admin = await get(`${G}/admin/`);
+    check([301, 302].includes(admin.status) && (admin.headers.get('location') ?? '').startsWith(API), 'the game\'s /admin/ goes to the API\'s', `${admin.status}`);
+  }
   const editor = await get(`${G}/editor/editor.js`);
   check(editor.status !== 200 || !(await editor.text()).includes('createEditor'), 'the editor\'s code isn\'t on the game\'s address');
   // (Phase 8 Step 3: the content bundle — the cars' and parts' data in one file cached for good; each model at its
@@ -98,14 +114,14 @@ await tryIt('the tiles', async () => {
   let hit = '';
   for (let i = 0; i < 3 && hit !== 'HIT'; i++) { hit = (await fetch(url, { headers: { range: 'bytes=0-16383', origin: G } })).headers.get('cf-cache-status') ?? ''; }
   check(hit === 'HIT', 'tiles: from Cloudflare\'s cache the second time', `cf-cache-status ${hit || 'none'}`);
-  const api = await fetch(url, { headers: { range: 'bytes=0-15', origin: API } });
-  check(api.headers.get('access-control-allow-origin') === API, 'tiles: CORS for the API\'s address too (the editor), even from the cache', api.headers.get('access-control-allow-origin') ?? 'none');
+  const api = NO_SERVER ? null : await fetch(url, { headers: { range: 'bytes=0-15', origin: API } });
+  if (api) check(api.headers.get('access-control-allow-origin') === API, 'tiles: CORS for the API\'s address too (the editor), even from the cache', api.headers.get('access-control-allow-origin') ?? 'none');
   const evil = await fetch(url, { headers: { range: 'bytes=0-15', origin: EVIL } });
   check(!evil.headers.get('access-control-allow-origin'), 'tiles: no CORS for another site', evil.headers.get('access-control-allow-origin') ?? 'none');
 });
 
 // ---------- real time ----------
-await tryIt('real time', async () => {
+if (!NO_SERVER) await tryIt('real time', async () => {
   // (ten round trips through Cloudflare and the tunnel to the real-time server's /health; the first opens the connection)
   const times = [];
   let rt = null;

@@ -17,6 +17,10 @@
 // SENTRY_CLIENT_DSN — the repository variable, put in the server's settings by the deploy.)
 //
 //   node tools/build-site.mjs [--env production] --game URL --api URL --tiles URL --rt WSS_URL [--hsts] [--out dir] [--local]
+//   node tools/build-site.mjs [--env production] --no-server --game URL --tiles URL [--hsts] [--out dir] [--local]
+//     (no game server for now — the owner's choice, 2026-12-07: the API's address is the game's own, where every
+//     /api/v1/… is "not found", so the game plays as it does with no server at all (account/session.js: progress kept
+//     in the browser, no sign-in, no online play); no real-time server, multiplayer off, no /admin/)
 //   (the shared package's browser bundle must be built first: npm run build:shared)
 
 import fs from 'node:fs';
@@ -27,7 +31,7 @@ import { CLIENT_DIRS, CLIENT_FILES, inlineScriptHashes } from '../server/src/cli
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const args = process.argv.slice(2), opt = (n, d) => { const i = args.indexOf(n); return i >= 0 ? args[i + 1] : d; };
-const env = opt('--env', 'production'), local = args.includes('--local');
+const env = opt('--env', 'production'), local = args.includes('--local'), noServer = args.includes('--no-server');
 if (env !== 'production') { console.error('--env production (there is no other environment: docs/DEPLOYMENT.md)'); process.exit(2); }
 const url = (name) => {
   const v = opt(`--${name}`, null);
@@ -40,7 +44,9 @@ const url = (name) => {
 };
 // (the commit built: support and feedback messages say which version of the game they came from)
 const commit = (() => { try { return execFileSync('git', ['rev-parse', '--short', 'HEAD'], { cwd: root, encoding: 'utf8' }).trim(); } catch { return 'unknown'; } })();
-const SITE = { env, api: url('api'), game: url('game'), tiles: url('tiles'), rt: url('rt'), version: process.env.GITHUB_SHA?.slice(0, 7) ?? commit, multiplayer: true };
+const SITE = noServer
+  ? { env, api: url('game'), game: url('game'), tiles: url('tiles'), rt: '', version: process.env.GITHUB_SHA?.slice(0, 7) ?? commit, multiplayer: false, server: false }
+  : { env, api: url('api'), game: url('game'), tiles: url('tiles'), rt: url('rt'), version: process.env.GITHUB_SHA?.slice(0, 7) ?? commit, multiplayer: true };
 // (each build's modules and styles under /v/<version>/: see "each deploy's code at an address of its own" below)
 const V = `/v/${SITE.version}`;
 const VERSIONED = [...CLIENT_DIRS.filter(d => !['assets', 'admin', 'editor'].includes(d)), 'packages'];
@@ -157,7 +163,7 @@ const csp = [
   "img-src 'self' data: blob: https:",
   // (the API, the tiles, the real-time server — its WebSockets and its matchmaking over HTTPS; the photoreal world's
   // and the minimap's own hosts)
-  `connect-src 'self' https: data: blob: ${new URL(SITE.rt).origin} ${origin(SITE.rt)}`,
+  `connect-src 'self' https: data: blob:${SITE.rt ? ` ${new URL(SITE.rt).origin} ${origin(SITE.rt)}` : ''}`,
   `media-src 'self' data: blob: ${origin(SITE.tiles)}`,
   "object-src 'none'",
   "frame-ancestors 'none'",
@@ -188,9 +194,9 @@ fs.writeFileSync(path.join(out, '404.html'), `<!doctype html>
 `);
 fs.writeFileSync(path.join(out, '_redirects'), `# (written by tools/build-site.mjs for ${env}: docs/DEPLOYMENT.md)
 /assets/* ${SITE.tiles}/assets/:splat 302
-/admin ${SITE.api}/admin/ 302
+${noServer ? '' : `/admin ${SITE.api}/admin/ 302
 /admin/* ${SITE.api}/admin/:splat 302
-/v/:version/assets/* ${SITE.tiles}/assets/:splat 302
+`}/v/:version/assets/* ${SITE.tiles}/assets/:splat 302
 /v/:version/* /:splat 200
 `);
 console.log(`${env}: ${wanted.length} files, ${(bytes / 1048576).toFixed(1)} MB (the largest ${biggest.f}, ${(biggest.n / 1048576).toFixed(1)} MB) → ${path.relative(root, out)}`);

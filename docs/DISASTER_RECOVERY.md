@@ -69,6 +69,10 @@ Docker restarts a crashed container by itself, and the server comes back by itse
 
 ### Rebuilding the server from scratch
 
+(2026-12-07: the game runs with no server for now — [DEPLOYMENT.md](DEPLOYMENT.md), the note at the top. When one is
+rebuilt, set the repository variable `SERVER` to `on` before the first deploy: until then a deploy leaves the server
+out.)
+
 About an hour, most of it waiting. Nothing on the old server is needed.
 1. **A new VPS:** OVHcloud → VPS-1, Sydney, Ubuntu 24.04, with the deploy key `ognistrada_deploy.pub`
    ([GO_LIVE.md](GO_LIVE.md) Part 2). Or reinstall the same one (the VPS → **Reinstall**, with the SSH key).

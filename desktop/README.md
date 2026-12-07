@@ -43,6 +43,8 @@ xattr -dr com.apple.quarantine "/Applications/Ogni Strada.app"
 ## Using it
 
 - **Play** opens the game. The launcher hides while you play and comes back when you close the game.
+- **Online play is off for now** (since December 2026): the game runs without its server, so there's no sign-in and
+  your progress is kept in the app on your computer. The launcher says so under Play.
 - **Updates:** the game updates by itself: every update to the website is in the app the next time you press Play,
   the same moment it reaches browser players. When a newer version of the app itself is out, the launcher says so,
   with a download link (it asks GitHub's releases when it opens).
