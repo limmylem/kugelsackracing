@@ -73,6 +73,8 @@
 #touchControls.swap .tcSide.steer { inset-inline-start: auto; inset-inline-end: 20px; }
 #touchControls.swap .tcSide.pedals { inset-inline-end: auto; inset-inline-start: 20px; }
 #touchControls .tc.gas { height: calc(120px * var(--tc-size)); }
+#touchControls .tc.nitro { border-color: #5ec8ff; color: #bfe9ff; font-weight: 800; letter-spacing: .06em; }
+#touchControls .tc.nitro.on { background: #2f8fd6aa; }
 #touchControls .tc.small { width: calc(52px * var(--tc-size)); height: calc(52px * var(--tc-size)); }
 #touchControls .tcTop { position: absolute; top: 12px; inset-inline-end: 12px; display: flex; gap: 8px; }
 #touchControls .steerSlider { width: calc(260px * var(--tc-size)); height: calc(70px * var(--tc-size)); }

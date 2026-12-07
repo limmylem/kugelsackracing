@@ -185,6 +185,7 @@ The free plans' limits that matter (October 2026; *check* each pricing page):
 | `content-builder` | Started by the live Builder (and by hand, with *dry run*) | A family, engine, car or preset made from the admin page: checked again, made, everything the pre-commit hook runs, committed to `main`, then `server` started to deploy it ([The live Builder](#the-live-builder)) | The deploy's, as always |
 | `slow-tail` | By hand | The end of `server`'s slow tests on their own (the browser race test, the drills, the load tests, the image) — never deploys | — |
 | `live-look` | By hand | The live game opened in a browser, read only: errors on its pages, a few seconds' driving and its sound, the quests' tiers as the live server prices them (`tools/live-look.mjs`) | — |
+| `desktop` | Pushes to `main` that change `desktop/`, and by hand | The launcher app (`desktop/`, Electron) built on macOS, Windows and Linux runners and published as the GitHub release `launcher-v<version>` (Mac `.dmg`, Windows installer and portable `.exe`, Linux AppImage). Only a new `version` in `desktop/package.json` makes a new release. Free. | — |
 | `loadtest` | By hand | 20 online bots on demand (up to 200): half in free roam, half in quick races, for a couple of minutes against the real servers, each number against its target (`server/tools/online-bots.ts`; tickets with `LOADTEST_TOKEN`). GitHub's runners are in the US, so the pings include the trip to Sydney. | — |
 
 ## Deploying
@@ -219,6 +220,13 @@ retries). **The real-time server drains first:** on SIGTERM nobody new joins, ra
 reach the API (up to `RT_DRAIN_SEC`, 600 s; Docker waits 11 minutes before killing it), then it stops and the new one
 starts. Free-roam players are told "The game server is restarting. Reconnecting…" when it stops, and join the new
 one. So deploy when few are racing, or expect the deploy to wait for the races.
+
+**Browser and launcher players get the same update.** The launcher app (`desktop/`) is a window onto the live site,
+not a copy of the game: it loads `https://ognistrada.com` like a browser does (in its own session, sharing nothing
+with the player's browser), so every deploy above reaches launcher players the next time they press Play (or reload),
+with the same `no-cache` and `/v/<commit>/` rules. Nothing in a deploy needs a new launcher. Only the app around the
+game (its window, menu, launcher page) changes with a new launcher release; the launcher checks GitHub's releases when
+it opens and offers the download when a newer `launcher-v` release is out ([desktop/README.md](../desktop/README.md)).
 
 **Migrations only ever add** (tables, nullable or defaulted columns, indexes with `IF NOT EXISTS`): the game already
 online, and a server rolled back, keep working with the newer database. Removing or renaming takes two deploys: stop
@@ -401,5 +409,6 @@ Nothing is rebuilt; each step adds:
 | `.github/workflows/infra.yml`, `server-setup.yml`, `check.yml`, `backup.yml`, `loadtest.yml` | Setting up, checking, backups, the load test |
 | `.github/workflows/perf.yml`, `browsers.yml`, `soak.yml`, `slow-tail.yml`, `live-look.yml` | The performance check and the browsers (Phase 8 Step 2: [PERFORMANCE.md](PERFORMANCE.md)); the slow tests on their own; the live game looked at |
 | `server/tools/online-bots.ts` | The bots of the load test |
+| `desktop/`, `.github/workflows/desktop.yml` | The launcher app for Mac, Windows and Linux, and its releases |
 | `site/config.js`, `site/urls.js` | Where the game finds the API, tiles and real time; the editor loader |
 | `server/tools/deploy-browser.ts` | The whole layout tested in a browser, locally and in CI |

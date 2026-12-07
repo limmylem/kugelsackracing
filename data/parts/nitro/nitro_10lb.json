@@ -1,0 +1,65 @@
+{
+  "id": "nitro_10lb",
+  "name": "Nitro kit, 10 lb bottle",
+  "category": "nitro",
+  "slot": "nitro",
+  "kind": "modifier",
+  "tier": "sport",
+  "purpose": "nitro",
+  "price": 3300,
+  "mass": 13.6,
+  "model": "assets/parts/nitro/nitro_10lb.glb",
+  "icon": "assets/icons/parts/nitro_10lb.png",
+  "fits": [],
+  "requires": [],
+  "conflicts": [],
+  "provides": [],
+  "_note": "9 seconds of 45% more torque, full again in about 55 s. Held on the nitro button (N, a gamepad's A, the phone's NOS button) with the throttle past half, in gear: physics/nitro.js.",
+  "effects": [
+    {
+      "target": "nitro.capacity",
+      "op": "set",
+      "value": 9
+    },
+    {
+      "target": "nitro.power",
+      "op": "set",
+      "value": 0.45
+    },
+    {
+      "target": "nitro.refill",
+      "op": "set",
+      "value": 55
+    }
+  ],
+  "bounds": {
+    "min": [
+      -0.28,
+      0,
+      -0.125
+    ],
+    "max": [
+      0.312,
+      0.1832,
+      0.165
+    ]
+  },
+  "massOffset": [
+    -0.006,
+    0.086,
+    0
+  ],
+  "madeBy": {
+    "generator": "tools/generators/nitro.js",
+    "design": "a 10 lb blue nitrous bottle",
+    "settings": {
+      "r": 0.085,
+      "L": 0.5,
+      "bottles": 1,
+      "colour": "blue"
+    }
+  },
+  "unlock": {
+    "level": 3
+  }
+}

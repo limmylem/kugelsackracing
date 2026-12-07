@@ -15,6 +15,7 @@ import { CAR_GROUPS } from './looseParts.js';
 import { Mechanical } from './mechanical.js';
 import { camberGrip } from './camber.js';
 import { waterForces } from './boat.js';
+import { Nitro } from './nitro.js';
 
 // ray queries against the fixed world only (Rapier QueryFilterFlags EXCLUDE_KINEMATIC | EXCLUDE_DYNAMIC: no
 // JS callback per collider)
@@ -130,6 +131,7 @@ export class Vehicle {
     this.brakes = new Brakes(spec, this.wheels, this.peak.x);
     // mechanical damage (spec.damage): each wheel's toe, grip, radius…, the engine's heat, the clutch's
     this.mechanical = new Mechanical(this);
+    this.nitro = new Nitro(spec.nitro);                  // (a nitro kit: physics/nitro.js; none: never boosts)
     this.surfaceAt = null;                 // (x, z, hit?, y?) → { name, grip, rollingResistance } from the world, if it has surfaces
     this.syncAeroParts();
     this.reset(spawn);
@@ -170,6 +172,7 @@ export class Vehicle {
     this.enginePeak = Math.max(...spec.engine.torqueCurve.map(p => p[1]));   // (traction control: how hard it can pull)
     this.controls.retune(this.peak.y);
     this.brakes.retune(this.peak.x);
+    this.nitro.retune(spec.nitro);
     if (this.drivetrain.layout !== spec.drivetrain.layout) {
       const mode = this.drivetrain.mode, speed = this.forwardSpeed();
       this.drivetrain = new Drivetrain(spec, this.wheels);
@@ -346,6 +349,8 @@ export class Vehicle {
     this.throttle = throttle;
     this.brake = brake;
     this.steer = ctl.road;                                     // front wheel angle (rad)
+    // --- Nitro (physics/nitro.js): the button held, more torque while the bottle lasts — on top of how it breathes ---
+    { const D = this.drivetrain; D.breath *= this.nitro.step(dt, { want: !!input.nitro && !this.immobilized, throttle, gear: D.gear, rpm: D.rpm, shifting: D.shifting, slipping: this.tcActive }); }
 
     // --- Water (physics/boat.js): this.water.level set by the world when there's water under the car; floats keep it
     //     up, an outboard pushes it, the steering turns it ---
@@ -743,6 +748,7 @@ export class Vehicle {
       yawExpected: this.yawExpected,
       brakeBias: this.brakes.bias,
       engine: this.drivetrain.snapshot(),
+      nitro: this.nitro.snapshot(),
       mechanical: this.mechanical.snapshot(),
       up,
       wheels: this.wheels.map(w => ({

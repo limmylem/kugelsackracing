@@ -27,6 +27,7 @@ export const ACTIONS = [
   { id: 'steer', label: 'Steering (axis)', padOnly: true },
   { id: 'throttle', label: 'Throttle' }, { id: 'brake', label: 'Brake / reverse' }, { id: 'handbrake', label: 'Handbrake' },
   { id: 'clutch', label: 'Clutch' }, { id: 'halfPedal', label: 'Half pedal (hold)', keyOnly: true },
+  { id: 'nitro', label: 'Nitro (hold)' },
   { id: 'shiftUp', label: 'Shift up', press: true }, { id: 'shiftDown', label: 'Shift down', press: true },
   ...[1, 2, 3, 4, 5, 6, 7].map(g => ({ id: `gear${g}`, label: `Gear ${g} (H-shifter)`, padOnly: true, gear: g })), { id: 'gearR', label: 'Reverse (H-shifter)', padOnly: true, gear: -1 },
   { id: 'reset', label: 'Back on the road', press: true }, { id: 'camera', label: 'Camera', press: true },
@@ -52,14 +53,14 @@ export const DEFAULT_KEYS = {
   steerLeft: ['KeyA', 'ArrowLeft'], steerRight: ['KeyD', 'ArrowRight'], throttle: ['KeyW', 'ArrowUp'], brake: ['KeyS', 'ArrowDown'],
   handbrake: ['Space'], clutch: ['KeyF'], halfPedal: ['ShiftLeft', 'ShiftRight'], shiftUp: ['KeyE'], shiftDown: ['KeyQ'],
   reset: ['KeyR'], camera: ['KeyC'], aids: ['KeyX'], gearbox: ['KeyZ'], hud: ['KeyH'], debug: ['KeyG'], dyno: ['KeyY'], mute: ['KeyM'], settings: ['KeyO'],
-  spoiler: ['KeyK'], aiCar: ['KeyJ'], tuning: ['KeyP'], telemetry: ['KeyL'], sockets: ['KeyN'], restore: ['KeyB'], damageView: ['KeyU'], damageReport: ['KeyI'],
+  spoiler: ['KeyK'], aiCar: ['KeyJ'], tuning: ['KeyP'], telemetry: ['KeyL'], sockets: [], nitro: ['KeyN'], restore: ['KeyB'], damageView: ['KeyU'], damageReport: ['KeyI'],
   transfer: ['KeyV'], lockFront: ['BracketLeft'], lockRear: ['BracketRight'], lockCentre: ['Backslash'], roof: ['Semicolon'], effects: ['Period'], tow: ['Backspace'],
   worldMap: ['Tab'], perfOverlay: ['F3'], photo: ['Slash'], school: [],
 };
 const btn = index => ({ type: 'button', index }), axis = (index, rest, full) => ({ type: 'axis', index, rest, full });
 // Standard gamepad layout (Xbox names): left stick steers, triggers are the pedals
 export const DEFAULT_PAD = {
-  steer: axis(0), throttle: btn(7), brake: btn(6), handbrake: btn(2), clutch: btn(1), shiftUp: btn(5), shiftDown: btn(4),
+  steer: axis(0), throttle: btn(7), brake: btn(6), handbrake: btn(2), clutch: btn(1), shiftUp: btn(5), shiftDown: btn(4), nitro: btn(0),
   reset: btn(8), camera: btn(3), aids: btn(13), gearbox: btn(12), hud: btn(15), debug: btn(14), dyno: null, mute: null, settings: btn(9), spoiler: null, aiCar: null,
   tuning: null, telemetry: null, sockets: null, restore: null, damageView: null, damageReport: null,
   transfer: null, lockFront: null, lockRear: null, lockCentre: null, roof: null, effects: null, tow: null, worldMap: null, perfOverlay: null, photo: null, school: null,
@@ -72,7 +73,7 @@ export const DEFAULT_WHEEL = {
 export const DEFAULT_INPUT = { device: 'auto', wheelRange: 900, stickDeadzone: 0.1, stickCurve: 1.5, triggerDeadzone: 0.05, triggerCurve: 1.2, rumble: 0.8 };
 // Hold or toggle (accessibility, Phase 8 Step 4): these actions can be pressed once to turn on and again to turn off,
 // rather than held — for players who can't hold a key or button down
-export const TOGGLEABLE = ['throttle', 'brake', 'handbrake', 'clutch', 'halfPedal'];
+export const TOGGLEABLE = ['throttle', 'brake', 'handbrake', 'clutch', 'halfPedal', 'nitro'];
 export const DEFAULT_TOGGLES = Object.fromEntries(TOGGLEABLE.map(id => [id, false]));
 
 const WHEEL_NAMES = /wheel|G2[579]|G9[02]\d?|G923|T128|T150|T248|T300|T500|T818|TMX|TX Racing|T-GT|TS-PC|TS-XW|Fanatec|CSL|Driving Force|DFGT|Momo|Moza|Simucube|SimXperience/i;
@@ -148,7 +149,7 @@ export class InputManager {
     const S = this.settings, keyHeld = id => S.toggles?.[id] ? !!this.toggled[id] : (S.keys[id] || []).some(c => this.keys[c]), half = keyHeld('halfPedal') ? 0.5 : 1;
     return {
       steer: (keyHeld('steerLeft') ? 1 : 0) - (keyHeld('steerRight') ? 1 : 0), throttle: keyHeld('throttle') ? half : 0, brake: keyHeld('brake') ? half : 0,
-      handbrake: keyHeld('handbrake'), clutch: keyHeld('clutch') ? 1 : null,
+      handbrake: keyHeld('handbrake'), clutch: keyHeld('clutch') ? 1 : null, nitro: keyHeld('nitro'),
     };
   }
 
@@ -245,7 +246,7 @@ export class InputManager {
     if (T?.active && this.enabled && (I.device === 'auto' || I.device === 'touch')) {
       if (T.pressed) { for (const id of T.pressed) pressed.add(id); T.pressed.clear(); }
       const held = id => S.toggles?.[id] ? !!this.toggled[id] : !!T[id];
-      return { device: 'touch', steer: T.steer ?? 0, throttle: held('throttle') ? 1 : 0, brake: held('brake') ? 1 : 0, clutch: null, handbrake: held('handbrake'), wheelRange: I.wheelRange, pressed, padName: null };
+      return { device: 'touch', steer: T.steer ?? 0, throttle: held('throttle') ? 1 : 0, brake: held('brake') ? 1 : 0, clutch: null, handbrake: held('handbrake'), nitro: held('nitro'), wheelRange: I.wheelRange, pressed, padName: null };
     }
     // which device drives: the settings' choice, or (auto) whichever was used last
     let device = I.device === 'auto' ? this.active : I.device === 'touch' ? 'keyboard' : I.device;
@@ -271,6 +272,8 @@ export class InputManager {
       out.clutch = c > 0.05 ? c : (keyHeld('clutch') ? 1 : null);
     }
     out.handbrake = S.toggles?.handbrake ? !!this.toggled.handbrake : read('handbrake') > 0.5 || keyHeld('handbrake');
+    // (nitro: its button on the pad or wheel, or the key — a keyboard beside a wheel works too)
+    out.nitro = S.toggles?.nitro ? !!this.toggled.nitro : (B.nitro ? read('nitro') > 0.5 : false) || keyHeld('nitro');
     if (S.toggles?.throttle && B.throttle?.type === 'button') out.throttle = this.toggled.throttle ? 1 : 0;
     if (S.toggles?.brake && B.brake?.type === 'button') out.brake = this.toggled.brake ? 1 : 0;
     this.ffb.pad = p;

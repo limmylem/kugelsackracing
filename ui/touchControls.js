@@ -1,5 +1,5 @@
 // On-screen controls for phones and tablets (Phase 8 Step 4; docs/ACCESSIBILITY.md): steering, throttle, brake and
-// handbrake, gear shifts, the camera, back on the road, and the menu — their layout the player's (settings.touch):
+// handbrake, nitro (with a kit fitted), gear shifts, the camera, back on the road, and the menu — their layout the player's (settings.touch):
 //   steer:  'buttons' (left and right), 'slider' (drag along the bottom), 'tilt' (turn the device)
 //   swap:   the pedals on the left and steering on the right
 //   size:   0.7–1.5 · opacity: 0.2–1
@@ -17,9 +17,9 @@ export function createTouchControls(input, settings, { t = tr } = {}) {
   const el = document.createElement('div');
   el.id = 'touchControls';
   el.setAttribute('role', 'group');
-  const state = { active: false, steer: 0, throttle: false, brake: false, handbrake: false, pressed: new Set() };
+  const state = { active: false, steer: 0, throttle: false, brake: false, handbrake: false, nitro: false, pressed: new Set() };
   input.touch = state;
-  let tilt = null;
+  let tilt = null, nitroFitted = false;     // (the NOS button: only with a nitro kit fitted — setNitro)
 
   const btn = (id, label, cls, kind = 'hold') => `<button type="button" class="tc ${cls}" data-tc="${id}" data-kind="${kind}" aria-label="${label}">${label}</button>`;
   function render() {
@@ -33,7 +33,7 @@ export function createTouchControls(input, settings, { t = tr } = {}) {
       : `${btn('left', t('touch.left'), 'left')}${btn('right', t('touch.right'), 'right')}`;
     el.innerHTML = `<div class="tcSide steer">${steer}</div>
       <div class="tcTop">${btn('settings', t('touch.menu'), 'small', 'press')}${btn('camera', t('touch.camera'), 'small', 'press')}${btn('reset', t('touch.reset'), 'small', 'press')}</div>
-      <div class="tcSide pedals">${btn('shiftDown', '−', 'small', 'press')}${btn('shiftUp', '+', 'small', 'press')}${btn('handbrake', t('touch.handbrake'), 'hb')}${btn('brake', t('touch.brake'), 'brake')}${btn('throttle', t('touch.throttle'), 'gas')}</div>`;
+      <div class="tcSide pedals">${btn('shiftDown', '−', 'small', 'press')}${btn('shiftUp', '+', 'small', 'press')}${btn('handbrake', t('touch.handbrake'), 'hb')}${nitroFitted ? btn('nitro', t('touch.nitro'), 'nitro') : ''}${btn('brake', t('touch.brake'), 'brake')}${btn('throttle', t('touch.throttle'), 'gas')}</div>`;
     el.querySelector('[data-tc=shiftDown]').setAttribute('aria-label', t('touch.shiftDown'));
     el.querySelector('[data-tc=shiftUp]').setAttribute('aria-label', t('touch.shiftUp'));
     setTilt(T.steer === 'tilt', T.tiltRange);
@@ -96,5 +96,7 @@ export function createTouchControls(input, settings, { t = tr } = {}) {
     el, state,
     apply() { render(); el.hidden = !on(); if (el.hidden) state.active = false; },
     show(v) { el.hidden = !v || !on(); if (el.hidden) state.active = false; },
+    // the car has a nitro kit (physics/nitro.js): its button among the pedals
+    setNitro(v) { if (!!v === nitroFitted) return; nitroFitted = !!v; state.nitro = false; render(); },
   };
 }

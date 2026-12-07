@@ -21,7 +21,7 @@ touch controls' Menu button; **O** or **Esc** closes it, and while it's open the
 | Privacy | Play statistics yes or no ([ANALYTICS.md](ANALYTICS.md)), show me as online |
 | Notifications | News, what's new after an update, events, event reminders ([LIVE_UPDATES.md](LIVE_UPDATES.md)) |
 
-- **Hold or toggle** (`TOGGLEABLE` in `testtrack/input.js`: throttle, brake, handbrake, clutch, half pedal). Toggle:
+- **Hold or toggle** (`TOGGLEABLE` in `testtrack/input.js`: throttle, brake, handbrake, clutch, half pedal, nitro). Toggle:
   one press on, the next off, on a key, a gamepad or wheel button, or a touch button. Kept in `settings.toggles`.
 - **Remapping**: each action's key, gamepad and wheel binding is a button in the Controls table; press it, then the
   key or button (or move the axis). Esc cancels. "Reset controls" puts back the defaults, toggles and touch layout.
@@ -76,7 +76,7 @@ it, and draws with speed 0 when speed effects are off, which turns motion blur's
 
 `ui/touchControls.js`, shown on a touch screen (`pointer: coarse`) or when Settings → Controls → "Show" is on. The
 layout is the player's (`settings.touch`): steering as left and right buttons, a slider, or tilting the device;
-pedals and steering swapped sides; size (0.7–1.5) and opacity (0.2–1). Buttons: throttle, brake, handbrake, shift
+pedals and steering swapped sides; size (0.7–1.5) and opacity (0.2–1). Buttons: throttle, brake, handbrake, NOS (only with a nitro kit fitted), shift
 up and down, camera, back on the road, the menu. They feed `input.touch` in `testtrack/input.js`, which drives with
 them while they're in use; a toggle action flips with one tap. Every button is labelled for screen readers and works
 with Enter or Space.

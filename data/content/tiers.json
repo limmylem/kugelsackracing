@@ -361,6 +361,11 @@
       "stat": null,
       "_note": "novelty: a motor in water"
     },
+    "nitro": {
+      "street": 1500,
+      "stat": null,
+      "_note": "a boost on a button (physics/nitro.js): the ratings don't count it, so no stat band"
+    },
     "fog_lights": {
       "street": 220,
       "stat": null,

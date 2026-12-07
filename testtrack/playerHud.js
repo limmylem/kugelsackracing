@@ -3,11 +3,14 @@
 // markings and a red needle; the gear and the gearbox (AUTO or SEQ) in the rev counter, the speed in digits in the
 // speedometer; along the bottom the warning lights a car has — the engine temperature gauge, check engine, tyre
 // pressure, overheating, limp mode, damaged systems (testtrack/dashboard.js's, put in P.warnings) — and the aids
-// working, HOLD, the limiter; the lap or stage time on a track; where you are. The full HUD with its numbers
+// working, HOLD, the limiter; the lap or stage time on a track; where you are. With a nitro kit fitted (physics/nitro.js),
+// the nitro meter: a segmented arc wrapped round the left of the rev counter, outside its rim, filling from the bottom
+// as the bottle fills — glowing while it fires, dim until there's enough for a burst — the panel a little wider for it. The full HUD with its numbers
 // (#testHud, H) is the admins' (index.html: body.kr-worlds).
 //
 //   const P = createPlayerHud()   document.body.append(P.el)   P.warnings.append(createDash().el)
-//   P.update({ place, kmh, gear, mode ('auto' | 'manual': the gearbox, shown under the gear), rpm, redline, held, limiter, blown, floating, assists, abs, tc, esc, lap, stuck })
+//   P.update({ place, kmh, gear, mode ('auto' | 'manual': the gearbox, shown under the gear), rpm, redline, held, limiter, blown, floating, assists, abs, tc, esc, lap, stuck, nitro })
+//     nitro: the vehicle's nitro snapshot ({ fitted, level 0-1, active, ready }) or null
 //     lap: { label, time, best, progress } or null      stuck: [reasons] or null
 
 const CSS = `
@@ -74,6 +77,18 @@ body.garage-mode #playerHud, body.roamPhoto #playerHud, #playerHud [hidden] { di
 #playerHud .ph-keys { text-align: right; font-size: 11px; color: rgba(255, 255, 255, .75); text-shadow: 0 1px 2px #000; animation: ph-fade 1s ease 25s forwards; }
 #playerHud .ph-keys kbd { font: 700 10px "JetBrains Mono", monospace; padding: 1px 4px; border-radius: 3px; background: rgba(0,0,0,.55); border: 1px solid rgba(255,255,255,.2); }
 @keyframes ph-fade { to { opacity: 0; } }
+/* the nitro meter: round the left of the rev counter (its own 200-unit face, the arc outside the rim) */
+#playerHud.has-nitro { width: 452px; }
+#playerHud.has-nitro .ph-tach { margin-left: 24px; }
+#playerHud .ph-nitro { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+#playerHud .ph-nitro .seg { fill: none; stroke: rgba(255, 255, 255, .09); stroke-width: 9; transition: stroke .12s; }
+#playerHud .ph-nitro .seg.lit { stroke: url(#ph-nitro-fill); }
+#playerHud .ph-nitro .well { fill: none; stroke: rgba(0, 0, 0, .55); stroke-width: 13; stroke-linecap: round; }
+#playerHud .ph-nitro text { fill: #5ec8ff; font: italic 800 9px Saira, 'Barlow Condensed', Barlow, sans-serif; letter-spacing: .08em; text-anchor: middle; }
+#playerHud .ph-nitro.low .seg.lit { stroke: #3b5f7a; }
+#playerHud .ph-nitro.low text { fill: #4d6b82; }
+#playerHud .ph-nitro.active .seg.lit { stroke: #bff0ff; filter: drop-shadow(0 0 4px #5ec8ff) drop-shadow(0 0 8px #2f8fd6); }
+#playerHud .ph-nitro.active text { fill: #dff6ff; filter: drop-shadow(0 0 3px #5ec8ff); }
 @media (max-width: 760px) { #playerHud { transform: scale(.7); transform-origin: bottom right; right: 8px; bottom: 34px; } }
 `;
 
@@ -100,13 +115,27 @@ function dial({ cls, max, major, minor, label, labelEvery = major, redFrom = nul
 const DEFS = `<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
   <linearGradient id="ph-chrome" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F1F3F5"/><stop offset=".45" stop-color="#6E737A"/><stop offset=".5" stop-color="#1A1C20"/><stop offset=".62" stop-color="#8B929B"/><stop offset="1" stop-color="#C3C8CF"/></linearGradient>
   <radialGradient id="ph-face" cx=".5" cy=".42" r=".62"><stop offset="0" stop-color="#22252B"/><stop offset=".75" stop-color="#0C0D10"/><stop offset="1" stop-color="#050506"/></radialGradient>
+  <linearGradient id="ph-nitro-fill" gradientUnits="userSpaceOnUse" x1="0" y1="200" x2="0" y2="0"><stop offset="0" stop-color="#2f6fd6"/><stop offset=".55" stop-color="#3fa9f5"/><stop offset="1" stop-color="#8fe3ff"/></linearGradient>
   <radialGradient id="ph-face-hot" cx=".5" cy=".42" r=".62"><stop offset="0" stop-color="#4A1216"/><stop offset=".75" stop-color="#16080A"/><stop offset="1" stop-color="#050506"/></radialGradient>
 </defs></svg>`;
+// The nitro meter's arc: from below the dial's 0 (bottom left) round its left side to above its middle, outside the rim
+const NITRO_SEGS = 12, NITRO_R = 111, NITRO_FROM = 128, NITRO_TO = 252, NITRO_GAP = 1.6;
+const nitroArc = (r, a0, a1) => { const p = a => [100 + r * Math.cos(a * Math.PI / 180), 100 + r * Math.sin(a * Math.PI / 180)], [x0, y0] = p(a0), [x1, y1] = p(a1); return `M${x0.toFixed(1)} ${y0.toFixed(1)}A${r} ${r} 0 0 1 ${x1.toFixed(1)} ${y1.toFixed(1)}`; };
+function nitroMeter() {
+  const step = (NITRO_TO - NITRO_FROM) / NITRO_SEGS;
+  let segs = '';
+  // (bottom first: segment 0 is the lowest, filled first)
+  for (let i = 0; i < NITRO_SEGS; i++) segs += `<path class="seg" d="${nitroArc(NITRO_R, NITRO_FROM + i * step + NITRO_GAP / 2, NITRO_FROM + (i + 1) * step - NITRO_GAP / 2)}"/>`;
+  const [lx, ly] = [100 + (NITRO_R + 2) * Math.cos(NITRO_FROM * Math.PI / 180) - 4, 100 + (NITRO_R + 2) * Math.sin(NITRO_FROM * Math.PI / 180) + 13];
+  return `<svg class="ph-nitro" viewBox="0 0 200 200" hidden><path class="well" d="${nitroArc(NITRO_R, NITRO_FROM - 1, NITRO_TO + 1)}"/>${segs}<text x="${lx.toFixed(1)}" y="${ly.toFixed(1)}">N₂O</text></svg>`;
+}
 const clock = t => { const m = Math.floor(t / 60), s = t - m * 60; return `${m}:${s.toFixed(1).padStart(4, '0')}`; };
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const SPEED_MAX = 280, SPEED_MAX_FAST = 360;
 // (the speedometer in the player's unit, ui/units.js: in mph, its top 180 or 220 — the same dial, its numbers in mph)
 const MPH = 1 / 1.609344, MPH_MAX = 180, MPH_MAX_FAST = 220;
+
+const KEYS = '<kbd>R</kbd> back on the road · <kbd>C</kbd> camera · <kbd>O</kbd> settings';
 
 export function createPlayerHud() {
   if (!document.getElementById('playerHudCss')) { const st = document.createElement('style'); st.id = 'playerHudCss'; st.textContent = CSS; document.head.appendChild(st); }
@@ -116,16 +145,18 @@ export function createPlayerHud() {
     <div class="ph-cluster"><div class="ph-dials"><div class="ph-dial ph-tach"></div><div class="ph-dial ph-speedo"></div></div>
       <div class="ph-warn"><div class="ph-dash"></div><div class="ph-lamps"></div></div></div>
     <div class="ph-place"></div>
-    <div class="ph-keys"><kbd>R</kbd> back on the road · <kbd>C</kbd> camera · <kbd>O</kbd> settings</div>`;
+    <div class="ph-keys">${KEYS}</div>`;
   const $ = s => el.querySelector(s);
-  const tach = $('.ph-tach'), speedo = $('.ph-speedo'), lamps = $('.ph-lamps'), timer = $('.ph-timer'), stuckEl = $('.ph-stuck'), place = $('.ph-place');
+  const keys = $('.ph-keys'), tach = $('.ph-tach'), speedo = $('.ph-speedo'), lamps = $('.ph-lamps'), timer = $('.ph-timer'), stuckEl = $('.ph-stuck'), place = $('.ph-place');
+  let nitro = null, nitroSegs = [];
   let last = {}, mode = null, tachNeedle = null, speedNeedle = null, digits = null, gear = null, tachMax = 0, speedMax = 0, mph = false;
   const set = (k, v, fn) => { if (last[k] !== v) { last[k] = v; fn(v); } };
   // (drawn again when the car's rev limit changes, or a car goes faster than the speedometer's top)
   const drawTach = redline => {
     tachMax = Math.ceil((redline + 1000) / 1000) * 1000;
-    tach.innerHTML = dial({ cls: 'tach', max: tachMax, major: 1000, minor: 500, label: v => v / 1000, redFrom: redline, unit: 'RPM ×1000' }) + '<div class="ph-gear n">N</div><div class="ph-mode">AUTO</div>';
+    tach.innerHTML = nitroMeter() + dial({ cls: 'tach', max: tachMax, major: 1000, minor: 500, label: v => v / 1000, redFrom: redline, unit: 'RPM ×1000' }) + '<div class="ph-gear n">N</div><div class="ph-mode">AUTO</div>';
     tachNeedle = tach.querySelector('.needle'); gear = tach.querySelector('.ph-gear'); mode = tach.querySelector('.ph-mode'); last.gear = undefined; last.mode = undefined;
+    nitro = tach.querySelector('.ph-nitro'); nitroSegs = [...nitro.querySelectorAll('.seg')]; last.nitro = undefined; last.nitroFitted = undefined;
   };
   const drawSpeedo = max => {
     speedMax = max;
@@ -163,6 +194,16 @@ export function createPlayerHud() {
       set('timer', T, v => { timer.hidden = !v; timer.innerHTML = v; });
       set('stuck', d.stuck?.length ? d.stuck.join(' · ') : '', v => { stuckEl.hidden = !v; stuckEl.textContent = v ? `Can't drive: ${v}` : ''; });
       set('place', d.place ?? '', v => { place.textContent = v; });
+      // the nitro meter (a kit fitted): how full, firing or not, enough for a burst or not
+      const N = d.nitro?.fitted ? d.nitro : null;
+      set('nitroFitted', !!N, v => { nitro.toggleAttribute('hidden', !v);   // (an SVG element: no .hidden property)
+        el.classList.toggle('has-nitro', v); keys.innerHTML = KEYS + (v ? ' · <kbd>N</kbd> nitro' : ''); });
+      if (N) set('nitro', `${Math.round(N.level * NITRO_SEGS * 2)}|${N.active}|${N.ready}`, () => {
+        // (the top segment lit only once it's all but full; a part-filled one lit from half)
+        const lit = Math.round(N.level * NITRO_SEGS);
+        nitroSegs.forEach((p, i) => p.classList.toggle('lit', i < lit));
+        nitro.classList.toggle('active', !!N.active); nitro.classList.toggle('low', !N.ready && !N.active);
+      });
     },
   };
 }

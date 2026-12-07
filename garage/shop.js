@@ -242,7 +242,8 @@ export function usedLot(db, day = dayOf()) {
     // the price: the body and each part by its condition, × the lot's factor
     const P = L.price ?? { factor: 0.85, conditionCurve: [[0, 0.3], [100, 1]] };
     const value = bodyList(db, carId) * curve(P.conditionCurve, body) + Object.values(parts).reduce((a, x) => a + listPrice(db, 'part', x.partId) * curve(P.conditionCurve, x.condition), 0);
-    const price = Math.max(100, round(value * (P.factor ?? 0.85), 100));
+    // (never more than a new one: a used car with costly extras still sells for less than the showroom's)
+    const price = Math.max(100, Math.min(round(value * (P.factor ?? 0.85), 100), Math.floor(listPrice(db, 'car', carId) * 0.95 / 100) * 100));
     const worn = JSON.parse(JSON.stringify(g.state));
     for (const [socket, id] of Object.entries(g.build.sockets)) if (id && parts[socket]) worn.parts[id].condition = parts[socket].condition;
     const rated = new Garage(db, worn, carId).stats().totals?.rating;

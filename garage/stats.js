@@ -170,6 +170,8 @@ function statsOf(build, db) {
     cosmetic: { smoke: '', underglow: '', tint: '', fog: '' },
     // (the boat kit: floats — how many times its weight they hold up —, an outboard's push (N) and top speed (m/s) in water)
     boat: { floats: 0, thrust: 0, topSpeed: 0 },
+    // (a nitro kit, physics/nitro.js: seconds of shot in the bottle, the torque it adds (0.4: 40% more), seconds to refill)
+    nitro: { capacity: 0, power: 0, refill: 60 },
   };
   // (room in the arches for bigger tyres, which a lift kit adds to)
   if (W.maxTyreRadius) spec.wheels.maxTyreRadius = W.maxTyreRadius;

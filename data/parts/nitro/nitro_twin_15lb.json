@@ -1,0 +1,65 @@
+{
+  "id": "nitro_twin_15lb",
+  "name": "Twin nitro kit, two 15 lb bottles",
+  "category": "nitro",
+  "slot": "nitro",
+  "kind": "modifier",
+  "tier": "race",
+  "purpose": "nitro",
+  "price": 6000,
+  "mass": 32.2,
+  "model": "assets/parts/nitro/nitro_twin_15lb.glb",
+  "icon": "assets/icons/parts/nitro_twin_15lb.png",
+  "fits": [],
+  "requires": [],
+  "conflicts": [],
+  "provides": [],
+  "_note": "14 seconds of 60% more torque, full again in about 70 s. Held on the nitro button (N, a gamepad's A, the phone's NOS button) with the throttle past half, in gear: physics/nitro.js.",
+  "effects": [
+    {
+      "target": "nitro.capacity",
+      "op": "set",
+      "value": 14
+    },
+    {
+      "target": "nitro.power",
+      "op": "set",
+      "value": 0.6
+    },
+    {
+      "target": "nitro.refill",
+      "op": "set",
+      "value": 70
+    }
+  ],
+  "bounds": {
+    "min": [
+      -0.34,
+      0,
+      -0.23
+    ],
+    "max": [
+      0.372,
+      0.1832,
+      0.27
+    ]
+  },
+  "massOffset": [
+    -0.007,
+    0.087,
+    0
+  ],
+  "madeBy": {
+    "generator": "tools/generators/nitro.js",
+    "design": "two 15 lb purple nitrous bottles side by side",
+    "settings": {
+      "r": 0.085,
+      "L": 0.62,
+      "bottles": 2,
+      "colour": "purple"
+    }
+  },
+  "unlock": {
+    "level": 6
+  }
+}

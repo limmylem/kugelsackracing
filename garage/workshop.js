@@ -51,7 +51,7 @@ const ICONS = { engine: 'settings', intake: 'air', turbo: 'mode_fan', intercoole
   fender_left: 'directions_car', fender_right: 'directions_car', skirt_left: 'horizontal_rule', skirt_right: 'horizontal_rule', mirror_left: 'flip', mirror_right: 'flip',
   seat: 'airline_seat_recline_normal', steering_wheel: 'trip_origin', spoiler: 'flight', brake_pads: 'layers', flywheel: 'radio_button_checked', header: 'call_split',
   pistons: 'unfold_more', weight_rear_seats: 'event_seat', weight_sound_deadening: 'volume_off',
-  anti_roll_bar_front: 'linear_scale', anti_roll_bar_rear: 'linear_scale', camber: 'architecture', brake_lines: 'cable', brake_fluid: 'water_drop', brake_cooling: 'air', steering_rack: 'u_turn_left', differential_front: 'join', centre_diff: 'join_inner', transfer_case: 'swap_vert', lift_kit: 'vertical_align_top', roof: 'roofing', engine_cover: 'directions_car' };
+  anti_roll_bar_front: 'linear_scale', anti_roll_bar_rear: 'linear_scale', camber: 'architecture', brake_lines: 'cable', brake_fluid: 'water_drop', brake_cooling: 'air', steering_rack: 'u_turn_left', differential_front: 'join', centre_diff: 'join_inner', transfer_case: 'swap_vert', lift_kit: 'vertical_align_top', roof: 'roofing', engine_cover: 'directions_car', nitro: 'bolt' };
 export const iconFor = slot => ICONS[slot] ?? 'build';
 export const conditionClass = c => c >= 70 ? 'good' : c >= 40 ? 'warn' : 'bad';
 export const conditionWord = (c, part) => c >= 100 ? 'New' : c >= 70 ? 'Good' : c >= 40 ? 'Worn' : c > 0 ? 'Damaged' : part?.engine ? 'Blown' : 'Broken';

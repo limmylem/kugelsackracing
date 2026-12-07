@@ -32,7 +32,15 @@ async function start() {
   $('keepLauncher').checked = info.settings.keepLauncher;
   $('server').value = server;
   if (server !== live) $('advanced').open = true;
-  refreshStatus(); refreshNews();
+  refreshStatus(); refreshNews(); checkUpdate();
+}
+
+async function checkUpdate() {
+  const u = await L.update();
+  if (!u) return;
+  $('updateVersion').textContent = 'version ' + u.version;
+  $('updateLink').onclick = e => { e.preventDefault(); L.open(u.url); };
+  $('update').hidden = false;
 }
 
 $('play').onclick = async () => {
@@ -48,7 +56,15 @@ $('saveServer').onclick = async () => {
   if (!r.ok) { msg.className = 'hint err'; msg.textContent = r.error; return; }
   server = ($('server').value.trim() || live).replace(/\/+$/, ''); $('server').value = server;
   msg.className = 'hint ok'; msg.textContent = 'Saved.';
-  refreshStatus(); refreshNews();
+  refreshStatus(); refreshNews(); checkUpdate();
+}
+
+async function checkUpdate() {
+  const u = await L.update();
+  if (!u) return;
+  $('updateVersion').textContent = 'version ' + u.version;
+  $('updateLink').onclick = e => { e.preventDefault(); L.open(u.url); };
+  $('update').hidden = false;
 };
 $('clear').onclick = async () => {
   $('clear').disabled = true;

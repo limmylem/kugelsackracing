@@ -35,58 +35,58 @@
   },
   "_generated": "Made by npm run content -- build from data/families/readout.json (and data/content/formulas.json families.gauges): change those, not this file. street: priced by its settings, $280.",
   "bounds": {
-    "min": [-0.038, -0.06, -0.0625],
-    "max": [0.038, 0.016, 0.03]
+    "min": [-0.038, 0, -0.0225],
+    "max": [0.038, 0.076, 0.07]
   },
-  "massOffset": [0, -0.022, -0.013],
+  "massOffset": [0, 0.038, 0.027],
   "byCar": {
     "apex_v8": {
       "model": "assets/parts/interior/readout/readout_1/apex_v8.glb",
       "bounds": {
-        "min": [-0.038, 0, 0.0175],
-        "max": [0.038, 0.076, 0.11]
+        "min": [-0.038, 0, -0.0225],
+        "max": [0.038, 0.076, 0.07]
       }
     },
     "brute_500": {
       "model": "assets/parts/interior/readout/readout_1/brute_500.glb",
       "bounds": {
-        "min": [-0.088, -0.06, -0.0625],
-        "max": [-0.012, 0.016, 0.03]
+        "min": [-0.038, 0, -0.0225],
+        "max": [0.038, 0.076, 0.07]
       }
     },
     "hana_roadster": {
       "model": "assets/parts/interior/readout/readout_1/hana_roadster.glb",
       "bounds": {
-        "min": [-0.038, 0, 0.0175],
-        "max": [0.038, 0.076, 0.11]
+        "min": [-0.038, 0, -0.0225],
+        "max": [0.038, 0.076, 0.07]
       }
     },
     "kaze_gt": {
       "model": "assets/parts/interior/readout/readout_1/kaze_gt.glb",
       "bounds": {
-        "min": [-0.038, 0, 0.0175],
-        "max": [0.038, 0.076, 0.11]
+        "min": [-0.038, 0, -0.0225],
+        "max": [0.038, 0.076, 0.07]
       }
     },
     "ridgeback_4x4": {
       "model": "assets/parts/interior/readout/readout_1/ridgeback_4x4.glb",
       "bounds": {
-        "min": [-0.038, 0, -0.1025],
-        "max": [0.038, 0.076, -0.01]
+        "min": [-0.088, 0, -0.0225],
+        "max": [-0.012, 0.076, 0.07]
       }
     },
     "strada_evo": {
       "model": "assets/parts/interior/readout/readout_1/strada_evo.glb",
       "bounds": {
-        "min": [-0.038, -0.06, -0.0625],
-        "max": [0.038, 0.016, 0.03]
+        "min": [-0.038, 0, -0.0225],
+        "max": [0.038, 0.076, 0.07]
       }
     },
     "vortex_r": {
       "model": "assets/parts/interior/readout/readout_1/vortex_r.glb",
       "bounds": {
-        "min": [-0.038, -0.06, -0.0625],
-        "max": [0.038, 0.016, 0.03]
+        "min": [-0.038, 0, -0.0225],
+        "max": [0.038, 0.076, 0.07]
       }
     }
   },

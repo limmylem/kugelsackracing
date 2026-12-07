@@ -224,6 +224,20 @@ ipcMain.handle('launcher:status', async () => {
 ipcMain.handle('launcher:news', async () => {
   try { const { body } = await getJson(apiBase() + '/news'); return (body?.items || []).slice(0, 6); } catch { return []; }
 });
+// A newer launcher on GitHub? The game itself updates on its own (it loads from the live site); only this app needs
+// a download now and then. Releases are tagged launcher-v<version> (.github/workflows/desktop.yml).
+const RELEASES = 'https://api.github.com/repos/limmylem/kugelsackracing/releases?per_page=30';
+const newer = (a, b) => { const p = v => v.split('.').map(n => parseInt(n, 10) || 0); const x = p(a), y = p(b); for (let i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); return false; };
+ipcMain.handle('launcher:update', async () => {
+  try {
+    const { body } = await getJson(RELEASES);
+    const best = (Array.isArray(body) ? body : [])
+      .filter(r => !r.draft && !r.prerelease && /^launcher-v\d+\.\d+\.\d+$/.test(r.tag_name || ''))
+      .map(r => ({ version: r.tag_name.slice('launcher-v'.length), url: r.html_url }))
+      .reduce((a, r) => (!a || newer(r.version, a.version) ? r : a), null);
+    return best && newer(best.version, app.getVersion()) && /^https:\/\/github\.com\//.test(best.url) ? best : null;
+  } catch { return null; }
+});
 ipcMain.handle('launcher:play', () => { openGame(); return true; });
 ipcMain.handle('launcher:set', (_e, patch) => {
   if (typeof patch?.fullscreen === 'boolean') settings.fullscreen = patch.fullscreen;

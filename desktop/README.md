@@ -43,6 +43,9 @@ xattr -dr com.apple.quarantine "/Applications/Ogni Strada.app"
 ## Using it
 
 - **Play** opens the game. The launcher hides while you play and comes back when you close the game.
+- **Updates:** the game updates by itself: every update to the website is in the app the next time you press Play,
+  the same moment it reaches browser players. When a newer version of the app itself is out, the launcher says so,
+  with a download link (it asks GitHub's releases when it opens).
 - **Full screen:** F11 on Windows, Ctrl+Cmd+F on Mac (or tick "Start in full screen" in the launcher).
 - **Your sign-in** is kept between launches, in the app's own storage (separate from your browser's: sign in once).
 - **Voice chat** asks for the microphone the first time, as the browser does.
@@ -82,5 +85,5 @@ land in `desktop/dist/`.
 
 - **Signing** (no more first-launch warnings): an Apple Developer ID (US$99 a year) with notarization, and a Windows
   code-signing certificate. Both cost money: ask the owner first.
-- **Updating the app by itself**: not needed while the app only opens the live game (the game updates on the server);
-  worth adding (electron-updater, from these same releases) once the app does more.
+- **Installing a new app version by itself**: for now the launcher only says a new version is out (`launcher:update`
+  in `main.js`); installing it silently (electron-updater, from these same releases) needs the app to be signed on Mac.

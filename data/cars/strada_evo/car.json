@@ -1077,6 +1077,16 @@
       "blockedBy": [],
       "focus": "rear",
       "stock": []
+    },
+    {
+      "name": "socket_nitro",
+      "slot": "nitro",
+      "required": false,
+      "position": [0, 0.479, -1.136],
+      "pull": [0, 1, 0],
+      "blockedBy": [],
+      "focus": "interior",
+      "stock": []
     }
   ],
   "socketGroups": {

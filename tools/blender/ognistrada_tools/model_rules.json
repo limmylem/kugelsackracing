@@ -90,6 +90,29 @@
         "todo": ["price", "effects"]
       }
     },
+    "nitro": {
+      "label": "Nitro kit",
+      "category": "nitro",
+      "slot": "nitro",
+      "names": ["nitro", "nitrous", "nos", "n2o"],
+      "size": {
+        "x": [0.3, 0.9],
+        "y": [0.08, 0.3],
+        "z": [0.08, 0.6]
+      },
+      "origin": {
+        "x": "centre",
+        "y": "min",
+        "z": "centre"
+      },
+      "attach": "the middle of the floor behind the front seats",
+      "triangles": 1500,
+      "density": 700,
+      "massRange": [5, 45],
+      "template": {
+        "todo": ["price", "effects"]
+      }
+    },
     "spoiler": {
       "label": "Spoiler or wing",
       "category": "aero",

@@ -1369,6 +1369,7 @@ function frame(w, now) {
   // (the next turn, when the game's giving directions: play/turnHud.js — the routes are in the world frame)
   { const p = v.body.translation(), [x, z] = w.stream ? w.stream.toWorld(p.x, p.z) : [p.x, p.z]; directions.update({ x, z }); }
   waterFrame(w, v, now);
+  nitroSound(v.nitro?.active ? 1 + (v.spec.nitro?.power ?? 0) : 0);
   PF.lap('streaming');
   shared.trackUi?.frame(!!w.trackData && shared.trip?.state === 'track', !!w.quests?.active);
   // (a generated track's weather and floodlights)
@@ -2368,8 +2369,10 @@ function updateHud(w, s, steps, sim) {
   const e = s.engine, T = s.timer, pct = x => Math.round(x * 100) + '%', radius = shared.spec.wheels.radius;
   const driven = s.wheels.filter(wh => wh.driven);
   shared.playerHud.update({ place: w.name, kmh, gear: e.gear, mode: e.mode, rpm: e.rpm, redline: shared.spec.engine.redlineRpm, held: !!parked, limiter: e.fuelCut, blown: e.health.blown, floating: e.health.floating,
-    assists: s.assists, abs: s.absActive, tc: s.tcActive, esc: s.escActive, stuck: s.immobilized ?? null,
+    assists: s.assists, abs: s.absActive, tc: s.tcActive, esc: s.escActive, stuck: s.immobilized ?? null, nitro: s.nitro ?? null,
     lap: s.lap ? { label: w.track.roads.find(r => r.startLine)?.style === 'gravel' ? 'Stage' : 'Lap', time: s.lap.running ? s.lap.t : null, best: s.lap.best, progress: s.lap.running ? s.lap.progress : null } : null });
+  // (a nitro kit fitted: its button on the phone's controls too)
+  shared.launch?.touch?.setNitro(!!s.nitro?.fitted);
   // (driving: the loading messages done — players see their own HUD from here, index.html)
   shared.hud.classList.add('ready');
   shared.hud.classList.toggle('compact', shared.compact);
@@ -2755,6 +2758,24 @@ function waterFrame(w, v, now) {
     v.water = y != null || sea != null ? { level: Math.max(y ?? -Infinity, sea ?? -Infinity) } : null;
   }
   outboardSound(v.inWater?.motor ?? 0, v.spec.boat?.thrust ?? 0);
+}
+
+// (the nitro firing, physics/nitro.js: a rushing hiss — noise through a band-pass, a bigger kit louder — on while it
+// fires, eased in and out)
+let nitroVoice = null;
+function nitroSound(on) {
+  const A = audioSystem();
+  if (!A || (!on && !nitroVoice)) return;
+  if (!nitroVoice) {
+    const ctx = A.ctx, len = ctx.sampleRate, buf = ctx.createBuffer(1, len, ctx.sampleRate), d = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+    const src = new AudioBufferSourceNode(ctx, { buffer: buf, loop: true }), f = new BiquadFilterNode(ctx, { type: 'bandpass', frequency: 2600, Q: 0.7 }), g = new GainNode(ctx, { gain: 0 });
+    src.connect(f).connect(g).connect(A.bus.engine); src.start();
+    nitroVoice = { g, f };
+  }
+  const t = A.ctx.currentTime;
+  nitroVoice.f.frequency.setTargetAtTime(on ? 1800 + 900 * on : 2600, t, 0.1);
+  nitroVoice.g.gain.setTargetAtTime(on ? 0.05 * on : 0, t, on ? 0.05 : 0.15);
 }
 
 // (an outboard's buzz: two detuned saws through a low-pass, pitch and loudness with how hard it runs; a bigger motor lower)

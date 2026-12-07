@@ -26,11 +26,11 @@ const jobs = [];
 for (const f of generators) for (const j of await (await import(path.join(dir, f))).parts({ project, loadCar, carsFor })) jobs.push({ ...j, generator: f });
 
 test('there are generators for every kind of mechanical part, and they make the parts from the prompts document and the 20 extra rims', () => {
-  assert.deepEqual(generators, ['aero.js', 'bay.js', 'boat.js', 'body.js', 'brakes.js', 'engine.js', 'exhaust.js', 'interior.js', 'lights.js', 'offroad.js', 'rims.js']);
+  assert.deepEqual(generators, ['aero.js', 'bay.js', 'boat.js', 'body.js', 'brakes.js', 'engine.js', 'exhaust.js', 'interior.js', 'lights.js', 'nitro.js', 'offroad.js', 'rims.js']);
   const ids = new Set(jobs.map(j => j.id));
   for (const id of ['rim_multispoke', 'rim_rally', 'rim_beadlock', 'rim_deepdish', 'brakes_street', 'brakes_sport', 'brakes_race', 'turbo_kit', 'turbo_medium', 'turbo_large', 'supercharger_centrifugal', 'supercharger_twin_screw', 'front_mount_intercooler', 'intake_filter_street', 'cold_air_intake',
     'kaze_gt_gt_wing', 'kaze_gt_ducktail', 'kaze_gt_front_lip', 'vortex_r_front_splitter', 'kaze_gt_canards', 'strada_evo_mud_flaps', 'bucket_seat_street', 'bucket_seat_race', 'quick_release_wheel', 'gauge_pod', 'roll_cage_bolt_in', 'roll_cage_welded', 'strut_brace',
-    'catback_street', 'fog_lights_round', 'ridgeback_4x4_light_bar', 'strada_evo_rally_lights', 'ridgeback_4x4_bull_bar', 'ridgeback_4x4_winch', 'ridgeback_4x4_snorkel', 'ridgeback_4x4_roof_rack', 'ridgeback_4x4_skid_plates', 'ridgeback_4x4_rock_sliders', 'ridgeback_4x4_lift_kit_2in', 'ridgeback_4x4_lift_kit_4in'])
+    'catback_street', 'fog_lights_round', 'ridgeback_4x4_light_bar', 'strada_evo_rally_lights', 'ridgeback_4x4_bull_bar', 'ridgeback_4x4_winch', 'ridgeback_4x4_snorkel', 'ridgeback_4x4_roof_rack', 'ridgeback_4x4_skid_plates', 'ridgeback_4x4_rock_sliders', 'ridgeback_4x4_lift_kit_2in', 'ridgeback_4x4_lift_kit_4in', 'nitro_5lb', 'nitro_10lb', 'nitro_twin_15lb'])
     assert.ok(ids.has(id), id);
   const pack = jobs.filter(j => j.generator === 'rims.js' && j.defaults);
   assert.equal(pack.length, 20);

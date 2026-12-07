@@ -1,0 +1,65 @@
+{
+  "id": "nitro_5lb",
+  "name": "Nitro kit, 5 lb bottle",
+  "category": "nitro",
+  "slot": "nitro",
+  "kind": "modifier",
+  "tier": "street",
+  "purpose": "nitro",
+  "price": 1500,
+  "mass": 5.8,
+  "model": "assets/parts/nitro/nitro_5lb.glb",
+  "icon": "assets/icons/parts/nitro_5lb.png",
+  "fits": [],
+  "requires": [],
+  "conflicts": [],
+  "provides": [],
+  "_note": "A first shot of nitro: 6 seconds of 30% more torque, full again in about 45 s. Held on the nitro button (N, a gamepad's A, the phone's NOS button) with the throttle past half, in gear: physics/nitro.js.",
+  "effects": [
+    {
+      "target": "nitro.capacity",
+      "op": "set",
+      "value": 6
+    },
+    {
+      "target": "nitro.power",
+      "op": "set",
+      "value": 0.3
+    },
+    {
+      "target": "nitro.refill",
+      "op": "set",
+      "value": 45
+    }
+  ],
+  "bounds": {
+    "min": [
+      -0.24,
+      0,
+      -0.096
+    ],
+    "max": [
+      0.272,
+      0.1248,
+      0.136
+    ]
+  },
+  "massOffset": [
+    -0.003,
+    0.056,
+    0
+  ],
+  "madeBy": {
+    "generator": "tools/generators/nitro.js",
+    "design": "a 5 lb blue nitrous bottle",
+    "settings": {
+      "r": 0.056,
+      "L": 0.42,
+      "bottles": 1,
+      "colour": "blue"
+    }
+  },
+  "unlock": {
+    "level": 1
+  }
+}
