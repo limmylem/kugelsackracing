@@ -1,0 +1,106 @@
+{
+  "name": "ogni-strada",
+  "productName": "Ogni Strada",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Ogni Strada's desktop launcher: the game in its own window on Mac and Windows",
+  "main": "main.js",
+  "author": "Ogni Strada",
+  "license": "UNLICENSED",
+  "scripts": {
+    "start": "electron .",
+    "icon": "node tools/make-icon.mjs",
+    "dist:mac": "node tools/build.mjs --mac",
+    "dist:win": "node tools/build.mjs --win",
+    "dist:linux": "node tools/build.mjs --linux"
+  },
+  "dependencies": {},
+  "devDependencies": {
+    "electron": "45.6.1",
+    "electron-builder": "26.18.0",
+    "sharp": "0.35.6"
+  },
+  "build": {
+    "appId": "com.ognistrada.launcher",
+    "productName": "Ogni Strada",
+    "copyright": "© Ogni Strada",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "launcher/**",
+      "build/icon.png",
+      "package.json"
+    ],
+    "afterPack": "./build/after-pack.cjs",
+    "mac": {
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "arm64",
+            "x64"
+          ]
+        }
+      ],
+      "category": "public.app-category.racing-games",
+      "icon": "build/icon.png",
+      "identity": null,
+      "hardenedRuntime": false,
+      "extendInfo": {
+        "NSMicrophoneUsageDescription": "Ogni Strada uses the microphone for voice chat with other drivers, only when you turn voice chat on."
+      },
+      "artifactName": "Ogni-Strada-Mac-${arch}.${ext}"
+    },
+    "dmg": {
+      "title": "Ogni Strada",
+      "artifactName": "Ogni-Strada-Mac-${arch}.${ext}"
+    },
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.png"
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Ogni Strada",
+      "runAfterFinish": true,
+      "artifactName": "Ogni-Strada-Windows-Setup.${ext}"
+    },
+    "portable": {
+      "artifactName": "Ogni-Strada-Windows-Portable.${ext}"
+    },
+    "linux": {
+      "target": [
+        {
+          "target": "AppImage",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "category": "Game",
+      "icon": "build/icon.png",
+      "artifactName": "Ogni-Strada-Linux.${ext}"
+    },
+    "publish": null
+  }
+}

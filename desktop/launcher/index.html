@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'">
+<title>Ogni Strada</title>
+<link rel="stylesheet" href="launcher.css">
+</head>
+<body>
+<div class="drag"></div>
+<main>
+  <section class="side">
+    <img class="logo" src="logo.png" alt="Ogni Strada — race the real world">
+    <p id="status" class="status checking"><span class="dot"></span><span id="statusText">Checking the server…</span></p>
+    <button id="play" class="play" type="button">Play</button>
+    <p id="playNote" class="note"></p>
+    <div class="options">
+      <label><input type="checkbox" id="fullscreen"> Start in full screen</label>
+      <label><input type="checkbox" id="keepLauncher"> Keep this window open while playing</label>
+    </div>
+    <details id="advanced">
+      <summary>Advanced</summary>
+      <label for="server">Game address</label>
+      <div class="row">
+        <input id="server" type="url" spellcheck="false" placeholder="https://ognistrada.com">
+        <button id="saveServer" type="button" class="small">Save</button>
+      </div>
+      <p class="hint">Leave it as <code>https://ognistrada.com</code> to play the live game. A development server works
+        too (<code>http://localhost:7690</code>).</p>
+      <p id="serverMsg" class="hint"></p>
+      <button id="clear" type="button" class="small ghost">Clear the downloaded game files</button>
+      <p class="hint">If the game looks broken after an update. Your sign-in and settings are kept.</p>
+    </details>
+    <footer>
+      <span id="version"></span>
+      <a href="#" data-link="/about/">Website</a>
+      <a href="#" data-link="/site/status.html">Server status</a>
+    </footer>
+  </section>
+  <section class="show">
+    <div class="news">
+      <h2>News</h2>
+      <div id="news"><p class="empty">Loading…</p></div>
+    </div>
+  </section>
+</main>
+<script src="launcher.js"></script>
+</body>
+</html>

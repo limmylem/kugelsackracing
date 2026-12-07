@@ -1,0 +1,88 @@
+# The desktop app (desktop/README.md): builds the Mac, Windows and Linux installers and puts them on the repository's
+# Releases page (a release named after desktop/package.json's version, "launcher-v1.0.0"), where anyone can download
+# them. Runs when the app changes on main, or by hand (Actions → desktop → Run workflow). Free: GitHub's own runners on
+# a public repository. Nothing here touches the live game, so no approval is needed.
+name: desktop
+
+on:
+  push:
+    branches: [main]
+    paths: ['desktop/**', '.github/workflows/desktop.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: desktop
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+    working-directory: desktop
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: macos-latest, target: mac }
+          - { os: windows-latest, target: win }
+          - { os: ubuntu-latest, target: linux }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with: { sparse-checkout: 'desktop', sparse-checkout-cone-mode: true }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: desktop/package-lock.json }
+      - run: npm ci
+      - name: Build the installers
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'   # not signed with a certificate (desktop/README.md "First launch")
+        run: npm run dist:${{ matrix.target }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: desktop-${{ runner.os }}
+          path: |
+            desktop/dist/Ogni-Strada-*.dmg
+            desktop/dist/Ogni-Strada-*.exe
+            desktop/dist/Ogni-Strada-*.AppImage
+          if-no-files-found: error
+
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with: { sparse-checkout: 'desktop', sparse-checkout-cone-mode: true }
+      - uses: actions/download-artifact@v4
+        with: { path: out, merge-multiple: true }
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(node -p "require('./package.json').version")
+          tag="launcher-v$version"
+          ls -la ../out
+          notes="The Ogni Strada app for Mac and Windows (and Linux): the launcher, then the game in its own window.
+
+          **Download**
+          - **Windows:** \`Ogni-Strada-Windows-Setup.exe\` (installs it, with a desktop shortcut), or \`Ogni-Strada-Windows-Portable.exe\` (runs without installing)
+          - **Mac with Apple silicon (M1, M2, M3, M4…):** \`Ogni-Strada-Mac-arm64.dmg\`
+          - **Mac with an Intel chip:** \`Ogni-Strada-Mac-x64.dmg\`
+          - **Linux:** \`Ogni-Strada-Linux.AppImage\`
+
+          The app isn't signed with an Apple or Microsoft certificate yet, so the first launch needs one extra step: see [the app's README](https://github.com/${{ github.repository }}/blob/main/desktop/README.md#first-launch).
+
+          Built from ${{ github.sha }}."
+          if gh release view "$tag" >/dev/null 2>&1; then
+            gh release upload "$tag" ../out/* --clobber
+            gh release edit "$tag" --notes "$notes" --latest
+          else
+            gh release create "$tag" ../out/* --title "Ogni Strada app $version" --notes "$notes" --target "${{ github.sha }}" --latest
+          fi

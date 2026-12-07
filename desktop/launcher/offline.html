@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src 'self'">
+<title>Ogni Strada</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #050506; color: #EDEFF2; font: 500 16px/1.5 'Segoe UI', system-ui, -apple-system, sans-serif; }
+  body { display: flex; align-items: center; justify-content: center; text-align: center; padding: 24px; }
+  img { width: 110px; } h1 { font-size: 24px; margin: 12px 0 6px; } p { color: #B8BCC3; margin: 0 0 18px; } small { color: #7D838B; }
+  button { background: #E3121E; color: #fff; border: 0; border-radius: 10px; padding: 12px 26px; font: 700 16px inherit; cursor: pointer; }
+</style>
+</head>
+<body>
+<div>
+  <img src="icon.png" alt="">
+  <h1>Can't reach the game</h1>
+  <p>Check your internet connection, then try again.</p>
+  <button id="retry" type="button" autofocus>Try again</button>
+  <p><small id="why"></small></p>
+</div>
+<script>
+  var q = new URLSearchParams(location.search), url = q.get('url') || 'https://ognistrada.com/';
+  document.getElementById('why').textContent = q.get('why') || '';
+  document.getElementById('retry').onclick = function () { location.href = url; };
+</script>
+</body>
+</html>

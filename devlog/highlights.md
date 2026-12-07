@@ -115,3 +115,4 @@ Repair tokens: fix your whole car for a token instead of your cash
 Leaving the garage: the door rolls up and you drive out
 Boat kit: fit floats and an outboard and drive into the water
 Gauge pods now sit inside every car, on the dash
+Ogni Strada has its own app now, for Mac and Windows
