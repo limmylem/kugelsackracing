@@ -346,3 +346,16 @@ test('a guest (no account) starts with the guests\' starting money: once, older 
   await rich.guestStart();
   assert.equal(rich.profile.money, before, 'never less than you had');
 });
+
+test('the level set for testing: xp to that level\'s start, kept within 1 and the top level', async () => {
+  const { db } = await harness();
+  const { levelOf } = await import('../../quest/rules.js');
+  const cfg = { levels: { base: 400, growth: 0.25, max: 50 } };
+  const s = new LocalPlayerService({ db, storage: new MemoryStorage() });
+  await s.init();
+  let r = await s.setLevel(25);
+  assert.ok(r.ok); assert.equal(r.level, 25); assert.equal(levelOf(s.profile.xp, cfg), 25);
+  r = await s.setLevel(999); assert.equal(r.level, 50); assert.equal(levelOf(s.profile.xp, cfg), 50);
+  r = await s.setLevel(0); assert.equal(r.level, 1); assert.equal(s.profile.xp, 0);
+  r = await s.setLevel('x'); assert.equal(r.ok, false);
+});

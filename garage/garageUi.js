@@ -1143,6 +1143,8 @@ export class GarageScreen {
         <button class="g-link" style="align-self:flex-start" data-act="playtest-open" data-key="playtest-open">${icon('open_in_new')}Open the log</button></div>` : ''}
       ${this.dev ? `<div class="pr"><div class="label">Money (development)</div>${seg('money', this.dev.unlimitedMoney ? 'unlimited' : 'normal', [['unlimited', 'Unlimited'], ['normal', 'Normal']])}
         <div class="d">${this.dev.unlimitedMoney ? 'Nothing costs anything: buy, fit and repair what you like. Your money stays as it is.' : 'For testing: make everything free (kept in this browser, not in your save).'}</div></div>` : ''}
+      ${this.dev?.canSetLevel ? (() => { const L = this.dev.level, M = this.dev.maxLevel; return `<div class="pr"><div class="label">Level (development)</div>${seg('devlevel', '', [['-5', '−5'], ['-1', '−1'], ['cur', `Level ${L}`], ['+1', '+1'], ['+5', '+5'], ['max', `Max ${M}`]])}
+        <div class="d">For testing: change your level to try what each one opens (garages, quests, parts). It changes your save's xp.</div></div>`; })() : ''}
       <div class="pr"><div class="label">Your save</div>
         <div class="d">Saved in this browser after every change${saved ? ` · last at ${saved.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}` : ''}.</div>
         <div class="g-save-btns"><button class="btn secondary bar" data-act="save-now" data-key="save-now">${icon('save')}Save now</button>
@@ -1427,6 +1429,7 @@ export class GarageScreen {
       case 'playtest': this.playtest?.set(arg === 'on'); return this.toast(arg === 'on' ? 'Playtest log on: every change is recorded' : 'Playtest log off', 'science');
       case 'playtest-open': return window.open('dev/playtest.html', '_blank');
       case 'money': await this.dev?.setUnlimitedMoney(arg === 'unlimited'); this.render(); return this.toast(arg === 'unlimited' ? 'Unlimited money: nothing costs anything' : 'Money back to normal', 'account_balance_wallet');
+      case 'devlevel': { if (arg === 'cur') return; const L = this.dev.level, r = await this.dev.setLevel(arg === 'max' ? this.dev.maxLevel : L + Number(arg)); this.render(); return r.ok ? this.toast(`Level ${r.level}`, 'military_tech') : this.toast(r.error, 'error'); }
       case 'sound': this.sounds.enabled = arg === 'on'; return this.render();
 
       // ---- setups and cars ----

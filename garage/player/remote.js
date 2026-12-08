@@ -21,7 +21,7 @@ import { apiBase } from '../../site/urls.js';
 const uuid = () => globalThis.crypto?.randomUUID?.() ?? `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
 const clone = x => x == null ? x : JSON.parse(JSON.stringify(x));
 // (what the server won't do for a player: these make money or items from nothing)
-const SERVER_ONLY = { addMoney: 1, addXp: 1, setUnlimitedMoney: 1, givePart: 1, giveAllParts: 1, setCondition: 1, restoreCar: 1, setAttach: 1, resetHints: 1, resetProfile: 1, importSave: 1 };
+const SERVER_ONLY = { addMoney: 1, addXp: 1, setLevel: 1, setUnlimitedMoney: 1, givePart: 1, giveAllParts: 1, setCondition: 1, restoreCar: 1, setAttach: 1, resetHints: 1, resetProfile: 1, importSave: 1 };
 // a damage report as the server takes it: what driving does (no dent lists replaced, nothing mended)
 const report = ({ parts = {}, shell = null } = {}) => ({
   parts: Object.fromEntries(Object.entries(parts).map(([id, d]) => [id, Object.fromEntries(Object.entries(d).filter(([k, v]) => ['condition', 'hits', 'damage', 'attach'].includes(k) && v !== undefined))])),

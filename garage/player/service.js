@@ -26,7 +26,7 @@ import { feeOf, bustFineOf } from '../../content/quests.js';
 import { earnTokens, spendToken, tokensNow } from '../repairTokens.js';
 import { basicRepair, drivability, ownedBySocket, partWork, repairPart, repairShell, shellWork, workCost } from '../repair.js';
 import { migrateRecording } from '../../quest/recording.js';
-import { levelOf } from '../../quest/rules.js';
+import { levelOf, xpForLevel } from '../../quest/rules.js';
 import { cleanName, defaultTheme, homeSellValue, homesOf, nextHome, nextLevel, spotsOf, themeLock } from '../homes.js';
 
 const ATTACH = ['attached', 'loose', 'detached'];
@@ -94,7 +94,7 @@ export const METHODS = {
   exportSave: '→ { json } the save as a file',
   importSave: '(json) a save file in place of this one',
   // for development (window.player in the console)
-  addMoney: '(amount)', addXp: '(amount) xp (a higher level: its tiers of quests open)', setUnlimitedMoney: '(on) nothing costs anything (for testing: money isn\'t checked or taken)', givePart: '(partId, quantity)', giveAllParts: '()', setCondition: '(instanceIds, condition)', restoreCar: '(carInstanceId) every part on it and its body as new, and back on, free', setAttach: '(carInstanceId, { socket: \'attached\' | \'loose\' | \'detached\' }) parts on or off, free', resetHints: '() every hint shown again', resetProfile: '() start again',
+  addMoney: '(amount)', addXp: '(amount) xp (a higher level: its tiers of quests open)', setLevel: '(level) the player\'s level set (for testing: xp to that level\'s start) → { level }', setUnlimitedMoney: '(on) nothing costs anything (for testing: money isn\'t checked or taken)', givePart: '(partId, quantity)', giveAllParts: '()', setCondition: '(instanceIds, condition)', restoreCar: '(carInstanceId) every part on it and its body as new, and back on, free', setAttach: '(carInstanceId, { socket: \'attached\' | \'loose\' | \'detached\' }) parts on or off, free', resetHints: '() every hint shown again', resetProfile: '() start again',
 };
 
 export class PlayerService {
@@ -1040,6 +1040,12 @@ export class LocalPlayerService extends PlayerService {
   // ---------- development ----------
   addMoney(amount) { return this.#change('dev', p => Number.isFinite(amount) ? (p.money = Math.max(0, p.money + amount), {}) : { error: 'An amount of money, please.' }); }
   addXp(amount) { return this.#change('dev', p => Number.isFinite(amount) ? (p.xp = Math.max(0, Math.round((p.xp ?? 0) + amount)), {}) : { error: 'An amount of xp, please.' }); }
+  setLevel(level) {
+    const cfg = this.quests?.config?.levels ? this.quests.config : { levels: { base: 400, growth: 0.25, max: 50 } }, max = cfg.levels.max ?? 50;
+    if (!Number.isFinite(level)) return this.#change('dev', () => ({ error: 'A level, please.' }));
+    const L = Math.max(1, Math.min(max, Math.round(level)));
+    return this.#change('dev', p => (p.xp = xpForLevel(L, cfg), { result: { level: L } }));
+  }
   givePart(partId, quantity) {
     return this.#change('dev', p => {
       const part = this.db.parts[partId];

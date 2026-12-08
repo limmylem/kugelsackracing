@@ -20,6 +20,7 @@ import { recordStore } from '../quest/recordStore.js';
 import { changes, changesText, explain, labelOf, num, totalsText } from './report.js';
 import { getPath } from './stats.js';
 import { LocalPlayerService } from './player/service.js';
+import { levelOf } from '../quest/rules.js';
 import { RemotePlayerService } from './player/remote.js';
 import { account } from '../account/session.js';
 import { IdbStorage, MemoryStorage } from './player/storage.js';
@@ -299,6 +300,7 @@ async function create() {
   syncAttach('save');
   applyStats();
 
+  const levelsCfg = () => player.quests?.config?.levels ? player.quests.config : { levels: { base: 400, growth: 0.25, max: 50 } };
   const api = {
     db, garage, spec, problems, player,
     // the server's settings asked for again (true: they'd changed — kr-settings sent)
@@ -312,6 +314,11 @@ async function create() {
     dev: {
       get unlimitedMoney() { return !!player.unlimited; },
       setUnlimitedMoney(on) { try { store?.setItem(UNLIMITED, on ? '1' : '0'); } catch { /* not kept */ } return player.setUnlimitedMoney(on); },
+      // (the player's level, set for testing: only without the game's server, which keeps it otherwise)
+      get canSetLevel() { return !player.api; },
+      get level() { return levelOf(player.profile?.xp ?? 0, levelsCfg()); },
+      get maxLevel() { return levelsCfg().levels.max ?? 50; },
+      setLevel: n => player.setLevel(n),
     },
     get stats() { return current; },
     get paint() { return garage.paint; },
@@ -634,6 +641,7 @@ async function create() {
         '  player.inventory()             the parts not on a car',
         '  player.addMoney(10000)         (development)',
         '  player.unlimitedMoney(true)    (development) nothing costs anything, until player.unlimitedMoney(false)',
+        '  player.level(25)               (development) your level set (without the game\'s server)',
         '  player.givePart("turbo_kit")   a new copy (wheels and tyres: a set); player.giveAll() one of everything',
         '  player.condition("socket_intake", 40)   a part\'s condition (a socket, group or part id on the car, or a copy\'s id)',
         '  player.reset()                 start again: the starting car and money',
@@ -646,6 +654,7 @@ async function create() {
     inventory() { console.table(inInventory(profile()).map(p => ({ copy: p.instanceId, part: p.partId, condition: p.condition, sells: money(sellValue(db, p)) }))); },
     addMoney: n => done(`added ${money(n)}`, player.addMoney(n)),
     unlimitedMoney: (on = true) => api.dev.setUnlimitedMoney(on).then(r => { console.log(on ? 'unlimited money: on — nothing costs anything (kept in this browser; player.unlimitedMoney(false) to stop)' : 'unlimited money: off'); return r; }),
+    level: n => done(`level ${n}`, player.setLevel(n)),
     givePart: (id, n) => done(`given ${id}`, player.givePart(id, n)),
     giveAll: () => done('given one of everything', player.giveAllParts()),
     condition: (which, value) => done(`condition ${value}`, player.setCondition(profile().parts[which] ? [which] : copiesIn(which), value)),

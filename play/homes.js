@@ -50,6 +50,13 @@ const CSS = `
 #homesPanel .tip { margin: 0 24px 20px; padding: 12px 14px; border-radius: 12px; background: rgba(255,255,255,.04); color: #a9afb7; font-size: 12px; display: flex; gap: 10px; }
 #homesPanel .tip .ic { flex: none; width: 1em; height: 1em; overflow: hidden; white-space: nowrap; font-family: 'Material Symbols Outlined'; font-size: 20px; color: #2de2ff; }
 #homesPanel .msg { margin: 0 24px 10px; padding: 9px 12px; border-radius: 10px; background: rgba(255,90,90,.12); color: #ffb3a8; }
+#homesPanel .test { margin: 0 24px 12px; padding: 10px 12px; border-radius: 12px; border: 1px dashed rgba(255,200,61,.4); display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 12px; color: #d9dde2; }
+#homesPanel .test .ic { flex: none; width: 1em; height: 1em; overflow: hidden; white-space: nowrap; font-family: 'Material Symbols Outlined'; font-size: 20px; color: #ffc83d; }
+#homesPanel .test b { font: 800 11px "JetBrains Mono", monospace; letter-spacing: .12em; text-transform: uppercase; color: #ffc83d; }
+#homesPanel .test input { width: 58px; padding: 7px 6px; border-radius: 8px; border: 1px solid rgba(255,255,255,.2); background: rgba(0,0,0,.3); color: #fff; font: 800 14px "JetBrains Mono", monospace; text-align: center; }
+#homesPanel .test button.b { padding: 7px 11px; }
+#homesPanel .test .grow { flex: 1; }
+#homesPanel .test small { flex-basis: 100%; color: #8b929b; }
 @media (max-width: 700px) { #homesPanel .slots { grid-template-columns: 1fr; } #homesPanel .slot { min-height: 0; } }
 #homeBuild { position: fixed; left: max(12px, calc(50% - 300px)); bottom: 118px; z-index: 46; width: min(480px, calc(100vw - 24px)); color: #f2f4f7; padding: 14px 16px 12px; border-radius: 14px;
   background: rgba(10,11,14,.93); border: 1px solid rgba(255,255,255,.12); box-shadow: 0 16px 40px rgba(0,0,0,.5); font: 500 13px/1.35 Barlow, system-ui, sans-serif; }
@@ -73,7 +80,11 @@ export function createHomes({ THREE, RAPIER = null, w, shared, onGarage = null, 
   if (!document.getElementById('homesCss')) { const s = document.createElement('style'); s.id = 'homesCss'; s.textContent = CSS; document.head.appendChild(s); }
 
   const money = n => `${db.economy?.currency ?? '$'}${Math.round(n).toLocaleString('en-GB')}`;
-  const level = () => levelOf(player.profile?.xp ?? 0, player.quests?.config?.levels ? player.quests.config : { levels: { base: 400, growth: 0.25, max: 50 } });
+  const levelsCfg = () => player.quests?.config?.levels ? player.quests.config : { levels: { base: 400, growth: 0.25, max: 50 } };
+  const level = () => levelOf(player.profile?.xp ?? 0, levelsCfg());
+  // (for testing, in a game without an account: your level changed here — the server keeps it otherwise)
+  const testing = !player.api && typeof player.setLevel === 'function';
+  const setLevel = async L => { const r = await player.setLevel(L); if (!r.ok) msg = r.error; renderPanel(); };
   const homes = () => player.profile?.homes ?? [];
   const here = () => homes().filter(h => !h.region || h.region === region);
   const colourOf = h => perksOf(cfg, h).has('gold') ? '#ffc83d' : cfg?.themes?.neon?.[h.theme?.neon]?.colour ?? '#ffc83d';
@@ -227,7 +238,7 @@ export function createHomes({ THREE, RAPIER = null, w, shared, onGarage = null, 
   // ---------- the panel: your garages, the ones your level has opened ----------
   function renderPanel() {
     if (!panel) return;
-    const L = level(), have = homes(), max = cfg?.max ?? 3, open = homesAllowed(cfg, L), c = carAt();
+    const L = level(), have = homes(), max = cfg?.max ?? 3, open = homesAllowed(cfg, L), c = carAt(), maxL = levelsCfg().levels.max ?? 50;
     const slot = k => {
       const h = have[k], s = cfg.slots[k];
       if (h) {
@@ -245,6 +256,9 @@ export function createHomes({ THREE, RAPIER = null, w, shared, onGarage = null, 
       <header><div><div class="k">${esc(t('homes.owned', { n: L, have: have.length, max }))}</div><h2>${esc(t('homes.title'))}</h2></div></header>
       ${msg ? `<div class="msg">${esc(msg)}</div>` : ''}
       <div class="slots">${Array.from({ length: max }, (_, k) => slot(k)).join('')}</div>
+      ${testing ? `<div class="test"><span class="ic">${'science'}</span><b>${esc(t('homes.test'))}</b><span class="grow"></span>
+        <button class="b alt" data-p="lvl:-1" ${L <= 1 ? 'disabled' : ''} aria-label="-1">${'−'}</button><input type="number" min="1" max="${maxL}" value="${L}" data-lvl aria-label="${esc(t('homes.test'))}"><button class="b alt" data-p="lvl:+1" ${L >= maxL ? 'disabled' : ''} aria-label="+1">${'+'}</button>
+        <button class="b alt" data-p="lvl:max" ${L >= maxL ? 'disabled' : ''}>${esc(t('homes.testMax'))}</button><small>${esc(t('homes.testTip'))}</small></div>` : ''}
       <div class="tip"><span class="ic">${'tips_and_updates'}</span><span>${esc(t('homes.tip'))}</span></div>`;
   }
   async function onPanel(e) {
@@ -253,6 +267,7 @@ export function createHomes({ THREE, RAPIER = null, w, shared, onGarage = null, 
     msg = null;
     if (a === 'close') return close();
     if (a === 'build') return startPlacing();
+    if (a === 'lvl') { const L = level(); return setLevel(id === 'max' ? levelsCfg().levels.max ?? 50 : L + Number(id)); }
     if (a === 'route' && h && guide) { await guide.set({ id: `home:${h.id}`, kind: 'garage', name: h.name, location: h.location }); close(); return; }
     if (a === 'go' && h && travel) {
       if (busy()) { msg = 'Finish what you\'re doing first.'; return renderPanel(); }
@@ -266,13 +281,14 @@ export function createHomes({ THREE, RAPIER = null, w, shared, onGarage = null, 
     msg = null;
     panel = document.createElement('section'); panel.id = 'homesPanel'; panel.setAttribute('aria-label', 'My garages');
     document.body.appendChild(panel); panel.addEventListener('click', onPanel);
+    panel.addEventListener('change', e => { if (e.target.matches('[data-lvl]')) setLevel(Number(e.target.value)); });
     renderPanel();
   }
   function close() { panel?.remove(); panel = null; }
   const onKey = e => { if (e.key === 'Escape' && panel) { close(); e.stopPropagation(); } };
   const onOpen = () => open();
   addEventListener('kr:homes', onOpen); addEventListener('keydown', onKey, true);
-  const unlisten = player.on(({ what }) => { if (what === 'home' || what === 'quest') renderPanel(); });
+  const unlisten = player.on(({ what }) => { if (what === 'home' || what === 'quest' || what === 'dev') renderPanel(); });
 
   return {
     frame(dt) { if (disposed || !cfg) return; buildingsFrame(); placingFrame(dt); },
