@@ -324,7 +324,7 @@ export class GarageScreen {
       <div class="spacer"></div>
       <nav class="tabs">${TABS.map(([id, name, ic]) => `<button class="tab ${this.ui.tab === id || (id === 'shop' && this.ui.tab === 'dealer') ? 'on' : ''}" data-act="tab:${id}" data-key="tab:${id}" title="${name}">${icon(ic)}<span>${name}</span></button>`).join('')}</nav>
       <div class="spacer"></div>
-      ${this.home ? `<button class="g-home" data-act="home" data-key="home" title="Decorate, style and level up your garage">${icon('home_work')}<span><small>Your garage · Lv ${this.home.level}</small><b>${esc(this.home.name)}</b></span></button>` : ''}
+      ${this.home ? `<button class="g-home" data-act="home" data-key="home" title="${esc(t('homes.btnTip'))}">${icon('home_work')}<span><small>${esc(t('homes.btn', { n: this.home.level }))}</small><b>${esc(this.home.name)}</b></span></button>` : ''}
       ${this.#levelChip()}
       <div class="g-wallet" title="Your money">${icon('account_balance_wallet')}<span>${esc(this.money(w.money))}</span></div>
       ${this.#tokenChip()}

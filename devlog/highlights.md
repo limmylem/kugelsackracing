@@ -120,3 +120,4 @@ Nitro kits: hold N for a boost, with a meter round the rev counter
 Nitro now shows its boost in the garage, and never spins you out
 Weather: rain, storms, fog, snow and black ice now come and go
 The ROADBOOK is a real book in your garage now, with a full season pass
+You can buy, build and decorate your own garages now

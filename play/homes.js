@@ -13,6 +13,7 @@ import { fitGarage } from './garageFit.js';
 import { siteCheck, tileObstacles, OBSTACLE_CELL } from '../garage/homeSite.js';
 import { homesAllowed, homesOf, nextHome, perksOf, levelDef } from '../garage/homes.js';
 import { levelOf } from '../quest/rules.js';
+import { t } from '../ui/i18n.js';
 
 const BUILD_M = 900, DROP_M = 1300, CHECK_S = 0.3, SEARCH_M = 900;
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -26,7 +27,7 @@ const CSS = `
 #homesPanel header { padding: 22px 24px 8px; display: flex; align-items: flex-end; gap: 16px; }
 #homesPanel h2 { margin: 0; font: italic 900 34px/0.95 Saira, "Barlow Condensed", sans-serif; text-transform: uppercase; letter-spacing: .01em; }
 #homesPanel .k { font: 800 10px "JetBrains Mono", monospace; letter-spacing: .16em; color: #ffc83d; text-transform: uppercase; }
-#homesPanel .x { position: absolute; top: 14px; right: 14px; width: 34px; height: 34px; border: 0; border-radius: 9px; background: rgba(255,255,255,.07); color: #fff; cursor: pointer; font-family: 'Material Symbols Outlined'; font-size: 20px; }
+#homesPanel .x { overflow: hidden; white-space: nowrap; position: absolute; top: 14px; right: 14px; width: 34px; height: 34px; border: 0; border-radius: 9px; background: rgba(255,255,255,.07); color: #fff; cursor: pointer; font-family: 'Material Symbols Outlined'; font-size: 20px; }
 #homesPanel .slots { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; padding: 14px 24px; }
 #homesPanel .slot { position: relative; min-height: 230px; border-radius: 14px; padding: 14px; display: flex; flex-direction: column; gap: 8px; overflow: hidden; border: 1px solid rgba(255,255,255,.1);
   background: linear-gradient(160deg, rgba(255,255,255,.06), rgba(255,255,255,.02)); }
@@ -34,7 +35,7 @@ const CSS = `
 #homesPanel .slot.open { border: 1px dashed rgba(45,226,255,.6); background: radial-gradient(120% 80% at 50% 0%, rgba(45,226,255,.12), transparent 65%); }
 #homesPanel .slot.locked { opacity: .7; }
 #homesPanel .slot .no { font: 800 10px "JetBrains Mono", monospace; letter-spacing: .14em; color: #8b929b; }
-#homesPanel .slot .ic { font-family: 'Material Symbols Outlined'; font-size: 44px; line-height: 1; color: #ffc83d; }
+#homesPanel .slot .ic { width: 1em; height: 1em; overflow: hidden; white-space: nowrap; font-family: 'Material Symbols Outlined'; font-size: 44px; line-height: 1; color: #ffc83d; }
 #homesPanel .slot.open .ic { color: #2de2ff; } #homesPanel .slot.locked .ic { color: #5d636b; }
 #homesPanel .slot h3 { margin: 0; font: italic 900 20px/1.05 Saira, sans-serif; text-transform: uppercase; overflow-wrap: anywhere; }
 #homesPanel .slot .lv { display: inline-flex; gap: 6px; align-items: center; font: 800 11px "JetBrains Mono", monospace; color: #ffc83d; }
@@ -47,15 +48,15 @@ const CSS = `
 #homesPanel button.b.cy { background: linear-gradient(180deg, #2de2ff, #0f8fb0); color: #04141a; box-shadow: 0 6px 18px rgba(45,226,255,.3); }
 #homesPanel button.b:disabled { filter: grayscale(1); opacity: .5; cursor: default; box-shadow: none; }
 #homesPanel .tip { margin: 0 24px 20px; padding: 12px 14px; border-radius: 12px; background: rgba(255,255,255,.04); color: #a9afb7; font-size: 12px; display: flex; gap: 10px; }
-#homesPanel .tip .ic { font-family: 'Material Symbols Outlined'; font-size: 20px; color: #2de2ff; }
+#homesPanel .tip .ic { flex: none; width: 1em; height: 1em; overflow: hidden; white-space: nowrap; font-family: 'Material Symbols Outlined'; font-size: 20px; color: #2de2ff; }
 #homesPanel .msg { margin: 0 24px 10px; padding: 9px 12px; border-radius: 10px; background: rgba(255,90,90,.12); color: #ffb3a8; }
 @media (max-width: 700px) { #homesPanel .slots { grid-template-columns: 1fr; } #homesPanel .slot { min-height: 0; } }
-#homeBuild { position: fixed; left: 50%; bottom: 118px; transform: translateX(-50%); z-index: 46; width: min(560px, calc(100vw - 24px)); color: #f2f4f7; padding: 14px 16px 12px; border-radius: 14px;
+#homeBuild { position: fixed; left: max(12px, calc(50% - 300px)); bottom: 118px; z-index: 46; width: min(480px, calc(100vw - 24px)); color: #f2f4f7; padding: 14px 16px 12px; border-radius: 14px;
   background: rgba(10,11,14,.93); border: 1px solid rgba(255,255,255,.12); box-shadow: 0 16px 40px rgba(0,0,0,.5); font: 500 13px/1.35 Barlow, system-ui, sans-serif; }
 #homeBuild::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; border-radius: 14px 0 0 14px; background: var(--st, #8b929b); }
 #homeBuild .k { font: 800 10px "JetBrains Mono", monospace; letter-spacing: .16em; color: #ffc83d; text-transform: uppercase; display: flex; justify-content: space-between; }
 #homeBuild .st { margin: 6px 0 10px; font-weight: 700; font-size: 14px; display: flex; gap: 8px; align-items: flex-start; }
-#homeBuild .st .ic { font-family: 'Material Symbols Outlined'; font-size: 20px; color: var(--st, #8b929b); }
+#homeBuild .st .ic { flex: none; width: 1em; height: 1em; overflow: hidden; white-space: nowrap; font-family: 'Material Symbols Outlined'; font-size: 20px; color: var(--st, #8b929b); }
 #homeBuild .row { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
 #homeBuild input { flex: 1; min-width: 140px; font: 700 13px Barlow, sans-serif; color: #fff; background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.18); border-radius: 9px; padding: 8px 10px; text-transform: uppercase; }
 #homeBuild button { padding: 8px 12px; border-radius: 9px; border: 1px solid rgba(255,255,255,.16); background: rgba(255,255,255,.07); color: #fff; cursor: pointer; font: 800 12px Barlow, sans-serif; letter-spacing: .04em; text-transform: uppercase; }
@@ -163,26 +164,28 @@ export function createHomes({ THREE, RAPIER = null, w, shared, onGarage = null, 
     if (placing.t < CHECK_S || (placing.at && Math.hypot(c.x - placing.at.x, c.z - placing.at.z) < 1 && placing.at.side === placing.side)) return;
     placing.t = 0; placing.at = { x: c.x, z: c.z, side: placing.side };
     placing.res = check(c.x, c.z, placing.side);
-    showGhost(placing.res.site ?? (placing.res.ok ? null : ghostTry(c)), placing.res.ok);
+    const shown = placing.res.site ?? (placing.res.ok ? null : ghostTry(c));
+    placing.shownSide = shown?.side ?? placing.shownSide ?? 1;
+    showGhost(shown, placing.res.ok);
     renderHud();
   }
   // (a red building where it would stand, when the place can be worked out but doesn't fit)
-  function ghostTry(c) { const n = N?.nearest(c.x, c.z, { reverseOneway: true, motorways: true, unpaved: true, tunnels: true }, 14); if (!n) return null; const p = N.pointOn(n.seg, n.s), lat = (c.x - n.x) * -p.dz + (c.z - n.z) * p.dx, s = placing.side || (lat < 0 ? -1 : 1), fx = s < 0 ? -p.dx : p.dx, fz = s < 0 ? -p.dz : p.dz; return { x: n.x, z: n.z, h: n.h, bearing: ((Math.atan2(fx, -fz) * 180 / Math.PI) + 360) % 360 }; }
+  function ghostTry(c) { const n = N?.nearest(c.x, c.z, { reverseOneway: true, motorways: true, unpaved: true, tunnels: true }, 14); if (!n) return null; const p = N.pointOn(n.seg, n.s), lat = (c.x - n.x) * -p.dz + (c.z - n.z) * p.dx, s = placing.side || (lat < 0 ? -1 : 1), fx = s < 0 ? -p.dx : p.dx, fz = s < 0 ? -p.dz : p.dz; return { x: n.x, z: n.z, h: n.h, side: s, bearing: ((Math.atan2(fx, -fz) * 180 / Math.PI) + 360) % 360 }; }
   function renderHud() {
     if (!hud || !placing) return;
     const r = placing.res, ok = !!r?.ok, st = !r ? 'Looking at the road…' : ok ? (r.reason ?? 'This spot works.') : r.reason;
     hud.style.setProperty('--st', !r ? '#8b929b' : ok ? '#5dff6a' : '#ff4a3a');
-    hud.innerHTML = `<div class="k"><span>Build your garage · ${esc(money(placing.price))}</span><span>${esc(region ?? '')}</span></div>
+    hud.innerHTML = `<div class="k"><span>${esc(t('homes.build.kick', { price: money(placing.price) }))}</span><span>${esc(region ?? '')}</span></div>
       <div class="st"><span class="ic">${!r ? 'hourglass_top' : ok ? 'check_circle' : 'block'}</span><span>${esc(st)}${placing.found ? `<br><small style="color:#2de2ff">${esc(placing.found)}</small>` : ''}</span></div>
-      <div class="row"><input maxlength="${cfg?.nameMax ?? 22}" placeholder="Name it (My Garage)" value="${esc(placing.name)}" aria-label="Your garage's name">
-        <button class="go" data-h="build" ${ok && (player.unlimited || player.profile.money >= placing.price) ? '' : 'disabled'}>${ok && !player.unlimited && player.profile.money < placing.price ? `${esc(money(placing.price - player.profile.money))} more` : 'Build here'}</button>
-        <button data-h="side" ${r?.site?.oneway ? 'disabled' : ''}>Other side</button><button data-h="find" ${placing.searching ? 'disabled' : ''}>${placing.searching ? 'Looking…' : 'Find a spot'}</button><button data-h="cancel">Cancel</button></div>`;
+      <div class="row"><input maxlength="${cfg?.nameMax ?? 22}" placeholder="${esc(t('homes.build.name'))}" value="${esc(placing.name)}" aria-label="${esc(t('homes.nameLabel'))}">
+        <button class="go" data-h="build" ${ok && (player.unlimited || player.profile.money >= placing.price) ? '' : 'disabled'}>${ok && !player.unlimited && player.profile.money < placing.price ? `${esc(money(placing.price - player.profile.money))} more` : t('homes.build.here')}</button>
+        <button data-h="side" ${r?.site?.oneway ? 'disabled' : ''}>${esc(t('homes.build.side'))}</button><button data-h="find" ${placing.searching ? 'disabled' : ''}>${esc(t(placing.searching ? 'homes.build.looking' : 'homes.build.find'))}</button><button data-h="cancel">${esc(t('homes.build.cancel'))}</button></div>`;
   }
   async function onHud(e) {
     const b = e.target.closest('[data-h]'); if (!b || b.disabled || !placing) return;
     const a = b.dataset.h;
     if (a === 'cancel') return stopPlacing();
-    if (a === 'side') { placing.side = placing.res?.site ? -placing.res.site.side : placing.side ? -placing.side : 1; placing.t = CHECK_S; placing.at = null; return; }
+    if (a === 'side') { placing.side = -(placing.shownSide ?? 1); placing.t = CHECK_S; placing.at = null; return; }
     if (a === 'find') return findSpot();
     if (a === 'build') {
       const r = placing.res; if (!r?.ok) return;
@@ -229,20 +232,20 @@ export function createHomes({ THREE, RAPIER = null, w, shared, onGarage = null, 
       const h = have[k], s = cfg.slots[k];
       if (h) {
         const same = !h.region || h.region === region, d = same ? metres(c, h.location) : null, perks = perksOf(cfg, h), def = levelDef(cfg, h.level);
-        return `<div class="slot own"><span class="no">GARAGE ${k + 1}</span><span class="ic">home_work</span><h3>${esc(h.name)}</h3><span class="lv">LEVEL ${h.level} · ${'★'.repeat(h.level)}</span>
+        return `<div class="slot own"><span class="no">${esc(t('homes.slot', { n: k + 1 }))}</span><span class="ic">${'home_work'}</span><h3>${esc(h.name)}</h3><span class="lv">${esc(t('homes.lv', { n: h.level }))} · ${'★'.repeat(h.level)}</span>
           <p>${same ? `${d < 1000 ? `${Math.round(d)} m` : `${(d / 1000).toFixed(1)} km`} away` : `In ${esc(h.region ?? 'another region')}`} · ${Object.keys(h.decor ?? {}).length}/${def?.spots ?? 0} spots dressed</p><span class="grow"></span>
-          <div class="row">${same ? `<button class="b alt" data-p="route:${h.id}">Route</button>` : ''}${same && perks.has('travel') ? `<button class="b cy" data-p="go:${h.id}">Go there</button>` : ''}</div>
-          <p style="font-size:11px">${perks.has('travel') ? '' : 'Level 4: go there from here. '}Drive in to decorate and level it up.</p></div>`;
+          <div class="row">${same ? `<button class="b alt" data-p="route:${h.id}">${esc(t('homes.route'))}</button>` : ''}${same && perks.has('travel') ? `<button class="b cy" data-p="go:${h.id}">${esc(t('homes.go'))}</button>` : ''}</div>
+          <p style="font-size:11px">${esc((perks.has('travel') ? '' : `${t('homes.travelAt')} `) + t('homes.driveIn'))}</p></div>`;
       }
-      if (k < open && k === have.length) return `<div class="slot open"><span class="no">GARAGE ${k + 1}</span><span class="ic">add_home_work</span><h3>Build a garage</h3><p>Anywhere beside an open stretch of road. Yours alone: nobody else sees it.</p><span class="grow"></span>
+      if (k < open && k === have.length) return `<div class="slot open"><span class="no">${esc(t('homes.slot', { n: k + 1 }))}</span><span class="ic">${'add_home_work'}</span><h3>${esc(t('homes.buildOne'))}</h3><p>${esc(t('homes.buildOneSub'))}</p><span class="grow"></span>
         <button class="b cy" data-p="build" ${region && (player.unlimited || player.profile.money >= s.price) ? '' : 'disabled'}>${player.unlimited || player.profile.money >= s.price ? `Build · ${esc(money(s.price))}` : `${esc(money(s.price))} · ${esc(money(s.price - player.profile.money))} more`}</button></div>`;
-      return `<div class="slot locked"><span class="no">GARAGE ${k + 1}</span><span class="ic">lock</span><h3>Level ${s.level}</h3><p>${k < open ? 'Build the one before it first.' : `Opens when you reach level ${s.level} (you're level ${L}).`}</p><span class="grow"></span><p>${esc(money(s.price))}</p></div>`;
+      return `<div class="slot locked"><span class="no">${esc(t('homes.slot', { n: k + 1 }))}</span><span class="ic">${'lock'}</span><h3>${esc(t('homes.levelN', { n: s.level }))}</h3><p>${k < open ? 'Build the one before it first.' : `Opens when you reach level ${s.level} (you're level ${L}).`}</p><span class="grow"></span><p>${esc(money(s.price))}</p></div>`;
     };
-    panel.innerHTML = `<button class="x" data-p="close" aria-label="Close">close</button>
-      <header><div><div class="k">Level ${L} · ${have.length} of ${max} owned</div><h2>My garages</h2></div></header>
+    panel.innerHTML = `<button class="x" data-p="close" aria-label="${esc(t('homes.close'))}">${'close'}</button>
+      <header><div><div class="k">${esc(t('homes.owned', { n: L, have: have.length, max }))}</div><h2>${esc(t('homes.title'))}</h2></div></header>
       ${msg ? `<div class="msg">${esc(msg)}</div>` : ''}
       <div class="slots">${Array.from({ length: max }, (_, k) => slot(k)).join('')}</div>
-      <div class="tip"><span class="ic">tips_and_updates</span><span>Your garages stand beside the road like the map's garages, never on it: build on a straight, open stretch of an ordinary street, away from junctions, the map's garages, quests and races. Level them up inside for more room, more car spaces, more decorations, and perks: tows to your garage, travel there, a trophy shelf, the showroom turntable.</span></div>`;
+      <div class="tip"><span class="ic">${'tips_and_updates'}</span><span>${esc(t('homes.tip'))}</span></div>`;
   }
   async function onPanel(e) {
     const b = e.target.closest('[data-p]'); if (!b || b.disabled) return;

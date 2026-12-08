@@ -6,6 +6,7 @@
 //
 //   openHomeUi({ scene, service, db, homeId, price(n), level })   closeHomeUi()   homeUiOpen()
 
+import { t } from '../ui/i18n.js';
 import { levelDef, maxLevel, nextLevel, perksOf, spotsOf, themeLock, homeSellValue } from './homes.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -28,7 +29,7 @@ const CSS = `
 #homeUi .hu-name { font: italic 900 26px/1 Saira, "Barlow Condensed", sans-serif; text-transform: uppercase; letter-spacing: .01em; display: flex; gap: 8px; align-items: center; min-width: 0; }
 #homeUi .hu-name span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #homeUi .hu-name input { font: inherit; color: inherit; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.2); border-radius: 8px; padding: 2px 8px; width: 100%; text-transform: uppercase; }
-#homeUi .hu-lv { grid-row: span 2; display: grid; place-items: center; width: 62px; height: 62px; border-radius: 14px; background: radial-gradient(circle at 30% 25%, #ff4a36, #8e0611); box-shadow: 0 0 24px rgba(227,18,30,.45); }
+#homeUi .hu-lv { grid-row: span 2; margin-right: 34px; display: grid; place-items: center; width: 62px; height: 62px; border-radius: 14px; background: radial-gradient(circle at 30% 25%, #ff4a36, #8e0611); box-shadow: 0 0 24px rgba(227,18,30,.45); }
 #homeUi .hu-lv.gold { background: radial-gradient(circle at 30% 25%, #fff0a8, #b9831a); box-shadow: 0 0 24px rgba(255,200,61,.5); color: #2a1d00; }
 #homeUi .hu-lv b { font: italic 900 28px/1 Saira, sans-serif; } #homeUi .hu-lv small { font: 800 8px "JetBrains Mono", monospace; letter-spacing: .14em; margin-top: -6px; }
 #homeUi .hu-stars { color: #ffc83d; letter-spacing: 2px; font-size: 13px; }
@@ -41,13 +42,14 @@ const CSS = `
 #homeUi .hu-spot { position: relative; aspect-ratio: 1; border-radius: 10px; border: 1px dashed rgba(255,255,255,.18); background: rgba(255,255,255,.03); color: #8b929b; cursor: pointer; display: grid; place-items: center; text-align: center; padding: 4px; font: 700 9px Barlow, sans-serif; }
 #homeUi .hu-spot.full { border-style: solid; border-color: rgba(255,255,255,.14); color: #f2f4f7; background: rgba(255,255,255,.06); }
 #homeUi .hu-spot.on { border: 2px solid #ffc83d; box-shadow: 0 0 16px rgba(255,200,61,.35); }
-#homeUi .hu-spot .ic { font-family: 'Material Symbols Outlined'; font-size: 24px; line-height: 1; display: block; }
+#homeUi .hu-spot .ic { font-family: 'Material Symbols Outlined'; font-size: 24px; line-height: 1; display: block; width: 1em; height: 1em; overflow: hidden; margin: 0 auto 2px; white-space: nowrap; }
+#homeUi .hu-spot > span { min-width: 0; overflow: hidden; }
 #homeUi .hu-spot i { position: absolute; top: 3px; left: 5px; font: 800 8px "JetBrains Mono", monospace; font-style: normal; opacity: .6; }
 #homeUi .hu-items { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
 #homeUi .hu-item { display: grid; grid-template-columns: 34px 1fr; gap: 2px 8px; align-items: center; text-align: left; padding: 8px; border-radius: 10px; border: 1px solid rgba(255,255,255,.1); background: rgba(255,255,255,.04); color: #f2f4f7; cursor: pointer; font: 600 12px Barlow, sans-serif; }
 #homeUi .hu-item:hover:not(:disabled) { border-color: var(--neon, #2de2ff); background: rgba(45,226,255,.08); }
 #homeUi .hu-item:disabled { opacity: .45; cursor: default; }
-#homeUi .hu-item .ic { grid-row: span 2; font-family: 'Material Symbols Outlined'; font-size: 26px; color: var(--neon, #2de2ff); text-align: center; }
+#homeUi .hu-item .ic { grid-row: span 2; width: 1em; height: 1em; overflow: hidden; white-space: nowrap; font-family: 'Material Symbols Outlined'; font-size: 26px; color: var(--neon, #2de2ff); text-align: center; }
 #homeUi .hu-item small { color: #9be38f; font: 700 11px "JetBrains Mono", monospace; } #homeUi .hu-item small.lock { color: #ffb02e; } #homeUi .hu-item small.own { color: #2de2ff; }
 #homeUi .hu-sw { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
 #homeUi .hu-sw button { padding: 6px; border-radius: 10px; border: 1px solid rgba(255,255,255,.1); background: rgba(255,255,255,.04); color: #f2f4f7; cursor: pointer; font: 600 11px Barlow, sans-serif; text-align: left; }
@@ -67,7 +69,7 @@ const CSS = `
 #homeUi .hu-btn.ghost { background: rgba(255,255,255,.06); box-shadow: none; border: 1px solid rgba(255,255,255,.14); }
 #homeUi .hu-btn.sm { padding: 6px 10px; font-size: 11px; }
 #homeUi .hu-foot { padding: 10px 14px; border-top: 1px solid rgba(255,255,255,.08); display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 12px; color: #8b929b; }
-#homeUi .hu-x { position: absolute; top: 10px; right: 10px; width: 30px; height: 30px; border-radius: 8px; border: 0; background: rgba(255,255,255,.06); color: #fff; cursor: pointer; font-family: 'Material Symbols Outlined'; font-size: 18px; }
+#homeUi .hu-x { overflow: hidden; white-space: nowrap; z-index: 2; position: absolute; top: 10px; right: 10px; width: 30px; height: 30px; border-radius: 8px; border: 0; background: rgba(255,255,255,.06); color: #fff; cursor: pointer; font-family: 'Material Symbols Outlined'; font-size: 18px; }
 #homeUi .hu-msg { margin: 8px 0; padding: 8px 10px; border-radius: 9px; background: rgba(255,90,90,.12); color: #ffb3a8; font-size: 12px; }
 #homeUi .hu-msg.ok { background: rgba(93,255,106,.1); color: #b8f5bd; }
 @media (max-width: 760px) { #homeUi { top: auto; height: 58vh; left: 8px; right: 8px; width: auto; bottom: 8px; } }
@@ -131,29 +133,29 @@ function render() {
   const cfg = S.cfg, L = levelDef(cfg, H.level), perks = perksOf(cfg, H), gold = perks.has('gold'), neon = cfg.themes.neon[H.theme.neon]?.colour ?? '#2de2ff';
   el.style.setProperty('--neon', neon);
   const stars = '★'.repeat(H.level) + '☆'.repeat(maxLevel(cfg) - H.level);
-  el.innerHTML = `<button class="hu-x" data-a="close" title="Close" aria-label="Close">close</button>
-    <div class="hu-head"><div class="hu-kick">Your garage · ${esc(ROOMS[L.room] ?? '')}</div><div class="hu-lv ${gold ? 'gold' : ''}"><small>LEVEL</small><b>${H.level}</b></div>
-      <div class="hu-name">${S.renaming ? `<input data-name maxlength="${cfg.nameMax ?? 22}" value="${esc(H.name)}" aria-label="Garage name">` : `<span>${esc(H.name)}</span><button class="hu-btn ghost sm" data-a="rename" title="Rename">Rename</button>`}</div>
-      <div class="hu-stars" aria-label="Level ${H.level} of ${maxLevel(cfg)}">${stars}</div></div>
-    <nav class="hu-tabs">${[['decorate', 'Decorate'], ['style', 'Style'], ['upgrade', 'Level up']].map(([id, n]) => `<button class="${S.tab === id ? 'on' : ''}" data-a="tab:${id}">${n}</button>`).join('')}</nav>
+  el.innerHTML = `<button class="hu-x" data-a="close" title="${esc(t('homes.close'))}" aria-label="${esc(t('homes.close'))}">${'close'}</button>
+    <div class="hu-head"><div class="hu-kick">${esc(t('homes.yours'))} · ${esc(ROOMS[L.room] ?? '')}</div><div class="hu-lv ${gold ? 'gold' : ''}"><small>${esc(t('homes.level'))}</small><b>${H.level}</b></div>
+      <div class="hu-name">${S.renaming ? `<input data-name maxlength="${cfg.nameMax ?? 22}" value="${esc(H.name)}" aria-label="${esc(t('homes.nameLabel'))}">` : `<span>${esc(H.name)}</span><button class="hu-btn ghost sm" data-a="rename" title="${esc(t('homes.rename'))}">${esc(t('homes.rename'))}</button>`}</div>
+      <div class="hu-stars" aria-label="${esc(t('homes.levelOf', { n: H.level, max: maxLevel(cfg) }))}">${stars}</div></div>
+    <nav class="hu-tabs">${[['decorate', t('homes.tab.decorate')], ['style', t('homes.tab.style')], ['upgrade', t('homes.tab.upgrade')]].map(([id, n]) => `<button class="${S.tab === id ? 'on' : ''}" data-a="tab:${id}">${n}</button>`).join('')}</nav>
     <div class="hu-body">${S.msg ? `<div class="hu-msg ${S.msg.ok ? 'ok' : ''}">${esc(S.msg.text)}</div>` : ''}${S.tab === 'decorate' ? decorate(H) : S.tab === 'style' ? style(H) : upgrade(H)}</div>
-    <div class="hu-foot"><span>${Object.keys(H.decor).length} of ${spotsOf(cfg, H).length} spots dressed · ${L.cars} car space${L.cars === 1 ? '' : 's'}</span>
-      <button class="hu-btn ghost sm" data-a="sell">${S.sellArmed ? `Sell for ${esc(S.price(homeSellValue(cfg, H)))}? Again to confirm` : 'Sell garage'}</button></div>`;
+    <div class="hu-foot"><span>${esc(t('homes.dressed', { n: Object.keys(H.decor).length, of: spotsOf(cfg, H).length, cars: L.cars }))}</span>
+      <button class="hu-btn ghost sm" data-a="sell">${esc(S.sellArmed ? t('homes.sellConfirm', { price: S.price(homeSellValue(cfg, H)) }) : t('homes.sell'))}</button></div>`;
   if (S.tab === 'decorate') S.scene.showSpots(true, S.spot);
 }
 
 function decorate(H) {
   const cfg = S.cfg, spots = spotsOf(cfg, H), box = S.service.profile.decor?.box ?? {};
-  const card = s => { const id = H.decor[s.id], d = id && cfg.decor[id]; return `<button class="hu-spot ${d ? 'full' : ''} ${S.spot === s.id ? 'on' : ''}" data-a="spot:${s.id}" title="${esc(d?.name ?? `Empty ${s.kind} spot`)}"><i>${s.id.toUpperCase()}</i>${d ? `<span><span class="ic">${ICONS[id] ?? 'category'}</span>${esc(d.name)}</span>` : `<span><span class="ic" style="opacity:.5">${s.kind === 'wall' ? 'wallpaper' : 'add'}</span>${s.kind === 'wall' ? 'Wall' : 'Floor'}</span>`}</button>`; };
-  let out = `<div class="hu-sec"><span>Floor spots</span><span>${spots.filter(s => s.kind === 'floor').length}</span></div><div class="hu-spots">${spots.filter(s => s.kind === 'floor').map(card).join('')}</div>
-    <div class="hu-sec"><span>Wall spots</span><span>${spots.filter(s => s.kind === 'wall').length}</span></div><div class="hu-spots">${spots.filter(s => s.kind === 'wall').map(card).join('')}</div>`;
+  const card = s => { const id = H.decor[s.id], d = id && cfg.decor[id]; return `<button class="hu-spot ${d ? 'full' : ''} ${S.spot === s.id ? 'on' : ''}" data-a="spot:${s.id}" title="${esc(d?.name ?? t(s.kind === 'wall' ? 'homes.emptyWall' : 'homes.emptyFloor'))}"><i>${s.id.toUpperCase()}</i>${d ? `<span><span class="ic">${ICONS[id] ?? 'category'}</span>${esc(d.name)}</span>` : `<span><span class="ic" style="opacity:.5">${s.kind === 'wall' ? 'wallpaper' : 'add'}</span>${esc(t(s.kind === 'wall' ? 'homes.wall' : 'homes.floor'))}</span>`}</button>`; void 0; };
+  let out = `<div class="hu-sec"><span>${esc(t('homes.floorSpots'))}</span><span>${spots.filter(s => s.kind === 'floor').length}</span></div><div class="hu-spots">${spots.filter(s => s.kind === 'floor').map(card).join('')}</div>
+    <div class="hu-sec"><span>${esc(t('homes.wallSpots'))}</span><span>${spots.filter(s => s.kind === 'wall').length}</span></div><div class="hu-spots">${spots.filter(s => s.kind === 'wall').map(card).join('')}</div>`;
   const s = spots.find(x => x.id === S.spot);
-  if (!s) return out + `<div class="hu-sec"><span>Pick a spot to dress it</span></div>`;
+  if (!s) return out + `<div class="hu-sec"><span>${esc(t('homes.pickSpot'))}</span></div>`;
   const here = H.decor[s.id], items = Object.entries(cfg.decor).filter(([, d]) => d.kind === s.kind);
   const owned = items.filter(([id]) => box[id] > 0);
-  out += `<div class="hu-sec"><span>${s.id.toUpperCase()} · ${s.kind === 'wall' ? 'on the wall' : 'on the floor'}</span>${here ? '<button class="hu-btn ghost sm" data-a="down">Take down</button>' : ''}</div>`;
-  if (owned.length) out += `<div class="hu-sec"><span>In your box</span></div><div class="hu-items">${owned.map(([id, d]) => `<button class="hu-item" data-a="place:${id}" ${H.level < d.level ? 'disabled' : ''}><span class="ic">${ICONS[id] ?? 'category'}</span>${esc(d.name)}<small class="own">${H.level < d.level ? `Garage level ${d.level}` : `× ${box[id]} · place`}</small></button>`).join('')}</div>`;
-  out += `<div class="hu-sec"><span>Shop</span></div><div class="hu-items">${items.map(([id, d]) => { const lock = H.level < d.level, poor = money() < d.price; return `<button class="hu-item" data-a="buy:${id}" ${lock || poor || here === id ? 'disabled' : ''}><span class="ic">${ICONS[id] ?? 'category'}</span>${esc(d.name)}${lock ? `<small class="lock">Garage level ${d.level}</small>` : `<small>${esc(S.price(d.price))}</small>`}</button>`; }).join('')}</div>`;
+  out += `<div class="hu-sec"><span>${s.id.toUpperCase()} · ${esc(t(s.kind === 'wall' ? 'homes.onWall' : 'homes.onFloor'))}</span>${here ? `<button class="hu-btn ghost sm" data-a="down">${esc(t('homes.takeDown'))}</button>` : ''}</div>`;
+  if (owned.length) out += `<div class="hu-sec"><span>${esc(t('homes.box'))}</span></div><div class="hu-items">${owned.map(([id, d]) => `<button class="hu-item" data-a="place:${id}" ${H.level < d.level ? 'disabled' : ''}><span class="ic">${ICONS[id] ?? 'category'}</span>${esc(d.name)}<small class="own">${esc(H.level < d.level ? t('homes.needsLevel', { n: d.level }) : t('homes.inBox', { n: box[id] }))}</small></button>`).join('')}</div>`;
+  out += `<div class="hu-sec"><span>${esc(t('homes.shop'))}</span></div><div class="hu-items">${items.map(([id, d]) => { const lock = H.level < d.level, poor = money() < d.price; return `<button class="hu-item" data-a="buy:${id}" ${lock || poor || here === id ? 'disabled' : ''}><span class="ic">${ICONS[id] ?? 'category'}</span>${esc(d.name)}${lock ? `<small class="lock">${esc(t('homes.needsLevel', { n: d.level }))}</small>` : `<small>${esc(S.price(d.price))}</small>`}</button>`; }).join('')}</div>`;
   return out;
 }
 
@@ -182,6 +184,6 @@ function upgrade(H) {
     return out.map(([ic, t]) => `<li><span class="ic">${ic}</span>${esc(t)}</li>`).join('');
   };
   const rungs = cfg.levels.map((L, i) => { const state = L.level <= H.level ? 'done' : L.level === H.level + 1 ? 'next' : ''; return `<div class="hu-rung ${state}"><div class="n">${L.level}</div><div><b>${L.level === 1 ? 'Built' : state === 'done' ? 'Unlocked' : `${esc(S.price(L.cost))} · player level ${L.playerLevel}`}</b><ul>${words(L, cfg.levels[i - 1])}</ul></div></div>`; }).join('');
-  const btn = next ? `<div style="display:flex;gap:10px;align-items:center;margin:4px 0 12px"><button class="hu-btn" data-a="upgrade" ${lv < next.playerLevel || money() < next.cost ? 'disabled' : ''}>Level ${next.level} · ${esc(S.price(next.cost))}</button><span style="color:#8b929b;font-size:12px">${lv < next.playerLevel ? `You need to be level ${next.playerLevel} (you're ${lv})` : money() < next.cost ? `${esc(S.price(next.cost - money()))} more needed` : 'More room, more spots, more perks'}</span></div>` : '<div class="hu-msg ok">As big as it gets: the full showroom.</div>';
+  const btn = next ? `<div style="display:flex;gap:10px;align-items:center;margin:4px 0 12px"><button class="hu-btn" data-a="upgrade" ${lv < next.playerLevel || money() < next.cost ? 'disabled' : ''}>${esc(t('homes.levelBtn', { n: next.level, price: S.price(next.cost) }))}</button><span style="color:#8b929b;font-size:12px">${lv < next.playerLevel ? `You need to be level ${next.playerLevel} (you're ${lv})` : money() < next.cost ? `${esc(S.price(next.cost - money()))} more needed` : 'More room, more spots, more perks'}</span></div>` : '<div class="hu-msg ok">As big as it gets: the full showroom.</div>';
   return btn + `<div class="hu-ladder">${rungs}</div>`;
 }

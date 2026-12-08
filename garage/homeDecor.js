@@ -228,7 +228,7 @@ export function createHomeDecor(THREE, scene) {
     for (const f of movers) f(dt);
     if (spotMarks) for (const o of spotMarks.children) if (o.userData.pick) o.material.opacity = 0.6 + 0.35 * Math.sin(t * 6);
     // (in the way: a decoration between the camera and the car, or on the wall the camera's beyond, hidden)
-    const cx = camera.position.x, cz = camera.position.z, out = { left: cx < -built.W / 2 + 0.3, right: cx > built.W / 2 - 0.3, back: cz < built.back + 0.3, front: cz > FRONT - 0.3 };
+    const cx = camera.position.x, cz = camera.position.z, hw = built.W / 2 - 0.3, out = { left: -cx > hw, right: cx > hw, back: built.back + 0.3 > cz, front: cz > FRONT - 0.3 };
     for (const g of root.children) {
       const s = g.userData?.spot; if (!s) continue;
       let hide = out[s.wall];
