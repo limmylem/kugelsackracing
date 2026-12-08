@@ -113,6 +113,14 @@ for (const [name, url, wait] of [['the account page', `${GAME}/account/`, 15000]
     }
     console.log(`  Adelaide: ${there ? `drivable after ${((Date.now() - t0) / 1000).toFixed(1)} s · ${there.where} · height ${there.y} m · ${there.label}` : 'not reached in 90 s'} · ${tilesSeen.ok} of its files fetched, ${tilesSeen.failed} failed`);
     await page.screenshot({ path: 'live-adelaide.png', timeout: 20000 }).catch(e => console.log(`  screenshot: ${e.message.split('\n')[0]}`));
+    // the weather (2026-12-08; docs/WEATHER.md): what it says (a test browser gets clear), then rain and snow forced — the
+    // panel, the road, the tyres' grip
+    if (there) for (const kind of [null, 'rain', 'snow']) {
+      const wx = await page.evaluate(k => { if (k) kr.weather(k); const n = kr.weatherNow(), v = window.__map3.sim.vehicle; return { mode: n.mode, kind: n.kind, temp: +n.temp.toFixed(1), road: Object.fromEntries(Object.entries(n.road).map(([a, b]) => [a, +b.toFixed(2)])), grip: v.wheels.map(x => +x.grip.toFixed(2)), panel: document.getElementById('weatherBox')?.innerText.replace(/\n/g, ' | ') }; }, kind).catch(e => e.message.split('\n')[0]);
+      console.log(`  weather${kind ? ` (${kind} forced)` : ''}: ${JSON.stringify(wx)}`);
+      if (kind) { await page.waitForTimeout(1500); await page.screenshot({ path: `live-${kind}.png`, timeout: 20000 }).catch(() => {}); }
+    }
+    await page.evaluate(() => kr.weather(null)).catch(() => {});
     // the Stelvio Pass (2,760 m up: the car was never put down there, "Loading the world" for good, until 2026-10-16)
     const t1 = Date.now();
     void page.evaluate(async () => (await import('/testtrack/test-scene.js')).enter('scenes/map_v3.json?region=stelvio')).catch(e => console.log(`  enter: ${e.message.split('\n')[0]}`));
