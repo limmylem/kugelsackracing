@@ -53,7 +53,7 @@ export const METHODS = {
   sellHome: '(homeId) the garage gone, for homes.sellBack of what it cost; its decorations back in your box → { amount }',
   renameHome: '(homeId, name)',
   buyTheme: '(kind, themeId) a floor, wall or neon theme for all your garages',
-  setHomeTheme: '(homeId, { floor, walls, neon }) a garage's theme (bought, and its level high enough)',
+  setHomeTheme: '(homeId, { floor, walls, neon }) a garage\'s theme (bought, and its level high enough)',
   buyDecor: '(decorId, { homeId, spot }) a decoration into your box (with homeId and spot: put there too)',
   placeDecor: '(homeId, spot, decorId | null) a decoration from your box onto a spot (what was there back in the box); null: taken down',
   getUsedLot: '→ { day, endsAt, listings } today\'s used cars',

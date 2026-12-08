@@ -38,7 +38,7 @@ const DRIVE = { far: 15, near: 6.5, steps: 40 };
 const EXIT_M = 18, OUT_X = 2.5;    // (out of the garage before it's fitted: on the road by the way out, in its lane)
 // (what it covers, in the road's frame: from the road's edge to behind the workshop, as far along as the driveways go)
 export const FOOTPRINT = { x0: 4.6, x1: COURT.x1 + SIDE, z0: -(LANE_END + DRIVE.far), z1: LANE_END + DRIVE.far };
-const DIMS = { SIDE, LANE_HALF: LANE.halfWidth, LANE_END, COURT, FAR: DRIVE.far, NEAR: DRIVE.near, STEPS: DRIVE.steps };
+export const DIMS = { SIDE, LANE_HALF: LANE.halfWidth, LANE_END, COURT, FAR: DRIVE.far, NEAR: DRIVE.near, STEPS: DRIVE.steps };
 
 // the map round a place, from the stream's tiles (world frame): loaded yet?, the road surface's height (the tile's road
 // mesh: only its drivable top — not the skirt dipping past its edge), the ground's (its heightfield)
@@ -114,11 +114,11 @@ export function garageFrame(item, P) {
 export const inLane = p => Math.abs(p.x - SIDE) < LANE.halfWidth && Math.abs(p.z) < LANE.halfLength;
 
 // the sign's face (a canvas: the word, a spanner, the drive-through arrow)
-function signTexture(THREE, text, { w = 512, h = 256, sub = '' } = {}) {
+function signTexture(THREE, text, { w = 512, h = 256, sub = '', bg = '#1b3fa6', band = '#e3121e' } = {}) {
   const c = document.createElement('canvas'); c.width = w; c.height = h;
   const g = c.getContext('2d');
-  g.fillStyle = '#1b3fa6'; g.fillRect(0, 0, w, h);
-  g.fillStyle = '#e3121e'; g.fillRect(0, h - h * 0.16, w, h * 0.16);
+  g.fillStyle = bg; g.fillRect(0, 0, w, h);
+  g.fillStyle = band; g.fillRect(0, h - h * 0.16, w, h * 0.16);
   g.fillStyle = '#ffffff'; g.textAlign = 'center'; g.textBaseline = 'middle';
   // (the word as big as fits: never cut off at the edges)
   let size = Math.round(h * 0.36);
@@ -171,6 +171,11 @@ export function createGarageBuilding({ THREE, RAPIER = null, sim = null, stream:
     retaining: material(0xa3a29c, { roughness: 0.95, side: THREE.DoubleSide }),
     verge: (() => { const m = new THREE.MeshLambertMaterial({ color: '#6f8f4e', flatShading: true }); disposables.push(m); return m; })(), kerb: material(0xb9bcc0, { roughness: 0.9, side: THREE.DoubleSide }),
   };
+  // (one of your own garages — docs/HOMES.md, play/homes.js: your name on its signs, in its own colours: black and your
+  // neon's; the editors' garages are red and blue and say GARAGE)
+  const own = item.home ? { word: String(item.name ?? 'MY GARAGE').toUpperCase(), bg: '#121418', band: item.colour ?? '#ffc83d' } : null;
+  const LOOK = own ? { word: own.word, bg: own.bg, band: own.band, sub: 'PRIVATE · OWNER ONLY', pole: `LEVEL ${item.level ?? 1}` } : { word: 'GARAGE', bg: '#1b3fa6', band: '#e3121e', sub: 'REPAIRS · PARTS · TUNING', pole: 'DRIVE THROUGH' };
+  if (own) { M.red.color.set(own.band); M.blue.color.set('#121418'); }
   const BOX = new THREE.BoxGeometry(1, 1, 1); disposables.push(BOX);
   const box = (m, x0, y0, z0, x1, y1, z1, parent = B) => { const o = new THREE.Mesh(BOX, m); o.position.set((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2); o.scale.set(x1 - x0, y1 - y0, z1 - z0); o.castShadow = true; o.receiveShadow = true; parent.add(o); return o; };
   const plane = (tex, w, hgt, x, y, z, yaw, parent = B) => { const m = new THREE.MeshBasicMaterial({ map: tex, toneMapped: false }); disposables.push(m, tex); const o = new THREE.Mesh(new THREE.PlaneGeometry(w, hgt), m); disposables.push(o.geometry); o.position.set(x, y, z); o.rotation.y = yaw; parent.add(o); return o; };
@@ -196,7 +201,7 @@ export function createGarageBuilding({ THREE, RAPIER = null, sim = null, stream:
     box(M.red, x - 0.35, 0, z - 0.35, x + 0.35, 0.9, z + 0.35);          // (bollards round the foot)
   }
   // the canopy's name boards, both ends: GARAGE · drive through
-  const board = () => signTexture(THREE, 'GARAGE', { w: 1024, h: 160, sub: '' });
+  const board = () => signTexture(THREE, LOOK.word, { w: 1024, h: 160, sub: '', bg: LOOK.bg, band: LOOK.band });
   plane(board(), 6, 0.95, 0, CANOPY.low + 0.6, -CANOPY.halfLength - 0.07, Math.PI);
   plane(board(), 6, 0.95, 0, CANOPY.low + 0.6, CANOPY.halfLength + 0.07, 0);
   // the workshop: walls, two roller doors and a glass office facing the lane, a red band, a flat roof
@@ -208,13 +213,13 @@ export function createGarageBuilding({ THREE, RAPIER = null, sim = null, stream:
     for (let y = 0.4; y < 4.2; y += 0.38) box(M.dark, SHOP.x0 - 0.1, y, z - 2.1, SHOP.x0 - 0.08, y + 0.05, z + 2.1);
   }
   box(M.glass, SHOP.x0 - 0.06, 0.9, 2.2, SHOP.x0, 3.4, 6.6);
-  plane(signTexture(THREE, 'GARAGE', { w: 768, h: 192, sub: 'REPAIRS · PARTS · TUNING' }), 7, 1.75, SHOP.x0 - 0.12, SHOP.h - 2.1, 0.5, -Math.PI / 2);
+  plane(signTexture(THREE, LOOK.word, { w: 768, h: 192, sub: LOOK.sub, bg: LOOK.bg, band: LOOK.band }), 7, 1.75, SHOP.x0 - 0.12, SHOP.h - 2.1, 0.5, -Math.PI / 2);
   // the tall sign by the road, on the verge between the driveways (out of every driving line), facing along the road both
   // ways (placed on the verge's middle when fitted)
   const signG = new THREE.Group(); signG.position.x = SIGN.x; group.add(signG);
   box(M.post, -0.2, 0, -0.2, 0.2, SIGN.h - 2.4, 0.2, signG);
   box(M.blue, -SIGN.half, SIGN.h - 2.6, -0.18, SIGN.half, SIGN.h, 0.18, signG);
-  const pole = () => signTexture(THREE, 'GARAGE', { w: 720, h: 400, sub: 'DRIVE THROUGH' });
+  const pole = () => signTexture(THREE, LOOK.word, { w: 720, h: 400, sub: LOOK.pole, bg: LOOK.bg, band: LOOK.band });
   plane(pole(), SIGN.half * 2 - 0.1, 2.5, 0, SIGN.h - 1.3, -0.2, Math.PI, signG);
   plane(pole(), SIGN.half * 2 - 0.1, 2.5, 0, SIGN.h - 1.3, 0.2, 0, signG);
   S.world.add(group);

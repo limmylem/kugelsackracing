@@ -627,3 +627,12 @@
 #garage-root .g-book:hover, #garage-root .g-book:focus-visible { filter: brightness(1.2); box-shadow: 0 0 30px var(--sc), inset 0 0 16px color-mix(in srgb, var(--sc) 45%, transparent); outline: none; }
 @keyframes gBookBob { 50% { margin-top: -20px; } }
 @media (prefers-reduced-motion: reduce) { #garage-root .g-book { animation: none; } }
+
+/* your own garage's button in the top bar (garage/homeUi.js; docs/HOMES.md) */
+.g-home { display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 14px 0 10px; border-radius: 12px; cursor: pointer; color: #fff; border: 1px solid rgba(255, 200, 61, .55);
+  background: linear-gradient(180deg, rgba(255, 200, 61, .22), rgba(227, 18, 30, .18)); box-shadow: 0 0 18px rgba(255, 200, 61, .18); max-width: 230px; }
+.g-home:hover { border-color: #ffc83d; box-shadow: 0 0 24px rgba(255, 200, 61, .35); }
+.g-home > span { display: flex; flex-direction: column; line-height: 1.05; min-width: 0; text-align: left; }
+.g-home small { font: 800 9px var(--f-mono, monospace); letter-spacing: .12em; text-transform: uppercase; color: #ffc83d; }
+.g-home b { font: italic 900 15px Saira, 'Barlow Condensed', sans-serif; text-transform: uppercase; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 1100px) { .g-home > span { display: none; } .g-home { padding: 0 10px; } }

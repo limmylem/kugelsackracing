@@ -154,7 +154,7 @@ import { createLiveGauges } from '../play/liveGauges.js';
 const rwOf = w => (w?.trackData ? TrackScene : w?.track?.mapV3 ? MapV3 : RW2);
 // (every region's own maps too: each region of the real world has its minimap and full map, all but the one on screen
 // hidden — not only the first one found by its id, which left another region's minimap over this one, standing still)
-const hideRealWorlds = () => { RW2.hideRealWorld(); MapV3.hideRealWorld(); TrackScene.hideRealWorld(); for (const w of worlds.values()) { if (w.track?.mapV3) MapV3.hideRealWorld(w); w.content?.show(false); } };
+const hideRealWorlds = () => { RW2.hideRealWorld(); MapV3.hideRealWorld(); TrackScene.hideRealWorld(); for (const w of worlds.values()) { if (w.track?.mapV3) MapV3.hideRealWorld(w); w.content?.show(false); w.homes?.show(false); } };
 // the region of the real world last driven in (scenes/map_v3.json, or ?region=<id>): the page's Real world, and
 // leaving the garage, go back there — not to San Francisco; kept in this browser, so the game opens there next time too
 const LAST_REAL = 'kr.lastRealWorld.v1';
@@ -215,6 +215,7 @@ export function editorPause(on) {
   editorHooks.active = on;
   if (!shared) return;
   active?.content?.show(!on);          // (the editor draws its own markers, drafts too)
+  active?.homes?.show(!on);
   if (on && shared.tests) { shared.tests.queue.length = 0; shared.tests.stopped = true; }
   shared.input.enabled = !on && !!active;
   shared.hud.style.display = on || !active ? 'none' : 'block';
@@ -801,7 +802,7 @@ export async function enter(file) {
   // (the graphics settings on this world: its shadows, scenery, render distance)
   applyWorldGraphics(active);
   hideRealWorlds();
-  if (active.stream) { rwOf(active).showRealWorld(active); active.content?.show(true); }
+  if (active.stream) { rwOf(active).showRealWorld(active); active.content?.show(true); active.homes?.show(true); }
   // record this world's car; the gearbox mode carries over between worlds
   shared.stopTelemetry?.();
   shared.stopTelemetry = shared.telemetry.attach(active.sim);
@@ -1320,6 +1321,9 @@ async function buildWorld(file) {
       questCard: (it, el) => { prefetchAround(w, it.location); return w.quests.card(it, el); }, venueCard: (it, el) => shared.trackUi?.venueCard(it, el) ?? false, stateOf: id => w.quests.stateOf(id), busy: () => w.quests.active,
       guide: { set: it => w.quests.setGuide(it), clear: () => w.quests.clearGuide(), to: () => w.quests.guideFor } });
     shared.session.player.on(({ what }) => { if (what === 'quest') w.content?.refresh(); });
+    // your own garages (play/homes.js; docs/HOMES.md): built beside their roads for you alone, the My garages panel, building one
+    w.homes = (await import('../play/homes.js')).createHomes({ THREE, RAPIER, w, shared, onGarage: (it, side, building) => garageVisit(w, it, side, building), busy: () => w.quests.active || !!shared.mpRace?.racing || document.body.classList.contains('kr-in-race'),
+      travel: async (lat, lon, heading) => MapV3.travelTo(w, { lat, lon, heading }), guide: { set: it => w.quests.setGuide(it), clear: () => w.quests.clearGuide(), to: () => w.quests.guideFor } });
     // finding quests: the full map's panel (recommended, filters, regions, routes to them) and the notices
     w.finder = createQuestFinder({ w, game, content: w.content, regions: await bakedRegions(), notices: () => shared.prefs?.questNotices !== false });
     // the ROADBOOK while driving: where the car's been (to the server), the Expedition on screen (play/roadbook.js;
@@ -1371,6 +1375,7 @@ function frame(w, now) {
   // the real world: its ground streamed round the car; it waits while the ground ahead is loading
   const rw = w.stream ? rwOf(w).realWorldFrame(w, shared, seconds) : null;
   if (w.content) { const p = v.body.translation(); w.content.frame(seconds, [p.x, p.y, p.z], w.camera); }
+  w.homes?.frame(seconds);
   // (the next turn, when the game's giving directions: play/turnHud.js — the routes are in the world frame)
   { const p = v.body.translation(), [x, z] = w.stream ? w.stream.toWorld(p.x, p.z) : [p.x, p.z]; directions.update({ x, z }); }
   waterFrame(w, v, now);
@@ -1601,10 +1606,11 @@ function garageVisit(w, it, side, building = null) {
   // (out on the road as it really is beside the way out — the building's fit — else as the item says it runs)
   const out = building?.exit?.(side) ?? garageFrame(it, w.stream.projection).out(side);
   shared.garageExit = { lat: out.lat, lon: out.lon, bearing: out.bearing };
-  shared.flash.show(it.name || 'Garage', 'ok', 1.5, 'into the garage');
+  shared.flash.show(it.name || 'Garage', 'ok', 1.5, it.home ? 'into your garage' : 'into the garage');
   // (arrived: its route off the maps)
   if (w.quests?.guideFor === it.id) w.quests.clearGuide();
-  hooks.openGarage();
+  // (one of your own: the garage dressed as you left it — garage/garage.js setHome)
+  void import('../garage/garage.js').then(G => { G.setHome(it.homeId ?? null); hooks.openGarage(); });
 }
 const towFee = () => Math.max(0, shared?.session.db.economy?.tow?.fee ?? 0);
 const cash = n => `${shared?.session.db.economy?.currency ?? '$'}${Math.round(n).toLocaleString('en-GB')}`;
@@ -1623,7 +1629,11 @@ async function tow(w, { confirmed = false } = {}) {
     for (const c of [...w.sim.cars]) w.sim.removeCar(c.id);
     // (the nearest garage building: out of it when you leave; none near — back on the road where you were)
     const at = w.stream ? (() => { const p = w.sim.vehicle.body.translation(), [wx, wz] = w.stream.toWorld(p.x, p.z), [lat, lon] = w.stream.projection.toLatLon(wx, wz); return { lat, lon }; })() : null;
-    const g = at && w.content ? await w.content.nearestGarage(at.lat, at.lon) : null;
+    let g = at && w.content ? await w.content.nearestGarage(at.lat, at.lon) : null;
+    // (one of your own with the tows perk, if it's nearer — docs/HOMES.md)
+    const mine = at ? w.homes?.nearestTow(at.lat, at.lon) : null;
+    if (mine && (!g || mine.km < g.km)) g = mine;
+    await import('../garage/garage.js').then(G => G.setHome(g?.item.homeId ?? null));
     resetCar(w, true);
     w.rig.reset();
     if (g && inRegion(w, g.out)) s.garageExit = { lat: g.out.lat, lon: g.out.lon, bearing: g.out.bearing };

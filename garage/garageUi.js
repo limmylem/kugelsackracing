@@ -44,6 +44,7 @@ import { account } from '../account/session.js';
 import { roadbook } from '../roadbook/client.js';
 import { badgesOf, finishLock, seasonFinishes } from './seasonUnlocks.js';
 import { t, i18n } from '../ui/i18n.js';
+import { levelOf } from '../quest/rules.js';
 
 const PRESETS = [['Arctic White', '#EDEFF0'], ['Cement Grey', '#8C9092'], ['Graphite', '#3A3F45'], ['Midnight Black', '#111316'], ['Signal Red', '#C8202B'], ['Sunburst Orange', '#E3701E'], ['Canary Yellow', '#E8C21C'], ['Lime', '#8DC63F'],
   ['Racing Green', '#1F4D3A'], ['Teal', '#1E7F80'], ['Sky Blue', '#5EA8DB'], ['Deep Blue', '#1D3E8A'], ['Plum', '#5B2A55'], ['Rose', '#C9677E'], ['Bronze', '#8A6A3E'], ['Sand', '#C8B48E'], ['Factory Sage', '#6D9A91']];
@@ -143,6 +144,12 @@ export class GarageScreen {
     setTimeout(() => { import('../ui/roadbook.js').catch(() => {}); }, 4000);
   }
   // the ROADBOOK (ui/roadbook.js), opened over the garage
+  // your own garage's panel (garage/homeUi.js: decorate, style, level up — docs/HOMES.md)
+  openHome() {
+    if (!this.home) return;
+    const w = this.w;
+    import('./homeUi.js').then(m => { if (m.homeUiOpen()) return m.closeHomeUi(); m.openHomeUi({ scene: this.scene, service: w.service, db: w.db, homeId: this.home.id, price: n => this.money(n), level: () => levelOf(w.profile.xp ?? 0, w.levels?.levels ? w.levels : { levels: { base: 400, growth: 0.25, max: 50 } }) }); }).catch(err => console.error(err));
+  }
   openRoadbook() {
     this.sounds?.click?.();
     import('../ui/roadbook.js').then(m => { if (!m.roadbookOpen()) m.openRoadbook(); }).catch(err => console.error(err));
@@ -317,6 +324,7 @@ export class GarageScreen {
       <div class="spacer"></div>
       <nav class="tabs">${TABS.map(([id, name, ic]) => `<button class="tab ${this.ui.tab === id || (id === 'shop' && this.ui.tab === 'dealer') ? 'on' : ''}" data-act="tab:${id}" data-key="tab:${id}" title="${name}">${icon(ic)}<span>${name}</span></button>`).join('')}</nav>
       <div class="spacer"></div>
+      ${this.home ? `<button class="g-home" data-act="home" data-key="home" title="Decorate, style and level up your garage">${icon('home_work')}<span><small>Your garage · Lv ${this.home.level}</small><b>${esc(this.home.name)}</b></span></button>` : ''}
       ${this.#levelChip()}
       <div class="g-wallet" title="Your money">${icon('account_balance_wallet')}<span>${esc(this.money(w.money))}</span></div>
       ${this.#tokenChip()}
@@ -1375,6 +1383,7 @@ export class GarageScreen {
     switch (cmd) {
       case 'tab': return this.setTab(arg);
       case 'roadbook': return this.openRoadbook();
+      case 'home': return this.openHome();
       case 'area': return arg === 'systems' ? this.openSystems() : arg === 'all' ? this.openList() : this.setArea(arg);
       case 'marker': case 'open': case 'goto': return this.openSocket(arg);
       // (a slot's panel closed: back to the list it was picked from — its area's, or all of them)

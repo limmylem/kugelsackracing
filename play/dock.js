@@ -1,5 +1,5 @@
 // The game's dock: a column of tiles down the left of the screen (the Ogni Strada look) — a tow to the garage (paid; or drive into a garage building), racing
-// online (the multiplayer menu, F7: its #mpButton is drawn here), free roam (its #roamHud — what you are to the others,
+// online (the multiplayer menu, F7: its #mpButton is drawn here), your own garages (play/homes.js: 'kr:homes'), free roam (its #roamHud — what you are to the others,
 // who's near, the next meet — and its panel, F6), the free-roam chat (Enter; the messages you haven't seen counted),
 // the account, and the editor for the accounts that have it. The brand mark at the top folds the dock away (kept in
 // this browser). Out of the way in the garage, in a race and in photo mode.
@@ -87,6 +87,7 @@ export function mountDock({ garage, editor } = {}) {
     <div class="dk-slot" id="krDockRace"></div>
     <div class="dk-slot" id="krDockRoam"></div>
     <button class="dk-item dk-chat" data-k="chat" data-tip="${esc(t('dock.chatTip'))}" data-lt="dock.chatTip" hidden><span class="dk-ic" aria-hidden="true">forum</span><span data-l="dock.chat">${esc(t('dock.chat'))}</span><kbd>↵</kbd><b class="dk-badge" data-n="0"></b></button>
+    <button class="dk-item" data-k="homes" data-tip="${esc(t('dock.homesTip'))}" data-lt="dock.homesTip"><span class="dk-ic" aria-hidden="true">home_work</span><span data-l="dock.homes">${esc(t('dock.homes'))}</span></button>
     <button class="dk-item" data-k="school" data-tip="${esc(t('dock.schoolTip'))}" data-lt="dock.schoolTip"><span class="dk-ic" aria-hidden="true">school</span><span data-l="dock.school">${esc(t('dock.school'))}</span></button>
     <button class="dk-item" data-k="roadmap" data-tip="${esc(t('dock.roadmapTip'))}" data-lt="dock.roadmapTip"><span class="dk-ic" aria-hidden="true">how_to_vote</span><span data-l="dock.roadmap">${esc(t('dock.roadmap'))}</span></button>
     <div class="dk-sep"></div>
@@ -112,6 +113,7 @@ export function mountDock({ garage, editor } = {}) {
     else if (k === 'garage') { b.blur(); garage?.(); }
     else if (k === 'chat') { b.blur(); dispatchEvent(new CustomEvent('kr:roam-open', { detail: { tab: 'chat', toggle: true } })); }
     else if (k === 'editor') { b.blur(); editor?.(); }
+    else if (k === 'homes') { b.blur(); dispatchEvent(new CustomEvent('kr:homes')); }
     else if (k === 'school') { b.blur(); dispatchEvent(new CustomEvent('kr:school')); }
     else if (k === 'roadmap') { b.blur(); dispatchEvent(new CustomEvent('kr:roadmap')); }
   });

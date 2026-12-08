@@ -129,6 +129,8 @@ export function exit() {
   g.root.style.display = 'none';
   g.sounds.lift(false); g.sounds.dyno(null);
   g.scene.clearGhost();
+  // (your garage's panel, if it was open)
+  import('./homeUi.js').then(m => m.closeHomeUi()).catch(() => {});
 }
 
 export const isActive = () => active;
