@@ -19,6 +19,7 @@ import { tyreFit } from './tyres.js';
 import { partShape } from './partShape.js';
 import { restingStance } from './stats.js';
 import { camberOf, wheelTransform } from '../physics/sockets.js';
+import { createHomeDecor } from './homeDecor.js';
 
 export const LIFT_HEIGHT = 1.35;
 // The ROADBOOK's stand: beside the bay, off the car's left rear (the overview sees it to the right of the car), turned
@@ -113,6 +114,7 @@ export class GarageScene {
     this.#door();
     this.#lift();
     this.#roadbookStand();
+    this.homeDecor = createHomeDecor(THREE, this.scene);
     this.carGroup = new THREE.Group();
     this.scene.add(this.carGroup);
     // (the car on its springs, parked: raised or lowered and pitched so its tyres stand on the floor — a lower ride
@@ -145,23 +147,25 @@ export class GarageScene {
     // floor: polished concrete with a painted bay round the lift
     const floor = new THREE.Mesh(new THREE.PlaneGeometry(24, 24), new THREE.MeshStandardMaterial({ color: '#34393f', roughness: 0.5, metalness: 0.05 }));
     floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; s.add(floor);
+    // (the plain workshop's own: hidden in your own garage, which has its own — garage/homeDecor.js)
+    this.plain = [floor];
     const line = new THREE.MeshBasicMaterial({ color: '#b8932a' });
     for (const [w, d, x, z] of [[4.6, 0.06, 0, 3.4], [4.6, 0.06, 0, -3.4], [0.06, 6.86, 2.3, 0], [0.06, 6.86, -2.3, 0]]) {
       const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), line); m.rotation.x = -Math.PI / 2; m.position.set(x, 0.003, z); s.add(m);
     }
     // walls and ceiling (seen from inside), with light strips overhead and a darker dado
     const walls = new THREE.Mesh(new THREE.BoxGeometry(24, 7, 24), new THREE.MeshStandardMaterial({ color: '#1c2126', roughness: 0.92, side: THREE.BackSide }));
-    walls.position.y = 3.49; s.add(walls);   // (its floor just under the floor, not fighting it)
+    walls.position.y = 3.49; s.add(walls); this.plain.push(walls);   // (its floor just under the floor, not fighting it)
     // (the dado: only its four sides — its top would be a dark ceiling at 1.2 m over the whole room, seen from the
     // underside view's low camera with the car raised above it)
     const dadoSide = new THREE.MeshStandardMaterial({ color: '#15191d', roughness: 0.95, side: THREE.BackSide }), none = new THREE.MeshBasicMaterial({ visible: false });
     const dado = new THREE.Mesh(new THREE.BoxGeometry(23.8, 1.2, 23.8), [dadoSide, dadoSide, none, none, dadoSide, dadoSide]);
-    dado.position.y = 0.59; s.add(dado);
+    dado.position.y = 0.59; s.add(dado); this.plain.push(dado);
     const strip = new THREE.MeshBasicMaterial({ color: '#e9eef2' });
-    for (const x of [-2.2, 0, 2.2]) { const m = new THREE.Mesh(new THREE.PlaneGeometry(0.18, 7), strip); m.rotation.x = Math.PI / 2; m.position.set(x, 6.98, 0); s.add(m); }
+    for (const x of [-2.2, 0, 2.2]) { const m = new THREE.Mesh(new THREE.PlaneGeometry(0.18, 7), strip); m.rotation.x = Math.PI / 2; m.position.set(x, 6.98, 0); s.add(m); this.plain.push(m); }
     // tool cabinets along the back wall
     const cab = new THREE.MeshStandardMaterial({ color: '#2a3138', roughness: 0.6, metalness: 0.3 });
-    for (let i = 0; i < 5; i++) { const m = new THREE.Mesh(new THREE.BoxGeometry(1.1, 1.0, 0.55), cab); m.position.set(-4.4 + i * 1.15, 0.5, -8.6); m.castShadow = true; m.receiveShadow = true; s.add(m); }
+    for (let i = 0; i < 5; i++) { const m = new THREE.Mesh(new THREE.BoxGeometry(1.1, 1.0, 0.55), cab); m.position.set(-4.4 + i * 1.15, 0.5, -8.6); m.castShadow = true; m.receiveShadow = true; s.add(m); this.plain.push(m); }
     // a soft shadow under the car (the lift fades it)
     const c = document.createElement('canvas'); c.width = c.height = 128;
     const g = c.getContext('2d'), grad = g.createRadialGradient(64, 64, 8, 64, 64, 64);
@@ -289,6 +293,25 @@ export class GarageScene {
     const top = new THREE.MeshStandardMaterial({ color: '#343c44', roughness: 0.45, metalness: 0.55 });
     fixed.add(box(3.68, 0.2, 0.24, top, 0, 3.35, 0.15));
     this.scene.add(fixed, this.liftMoving);
+  }
+
+  // ---------- your own garage (docs/HOMES.md): its room, theme and decorations — null: the plain workshop ----------
+  setHome(home, cfg = null, opts = {}) {
+    this.home = home ?? null;
+    for (const o of this.plain) o.visible = !home;
+    if (home && cfg) this.homeDecor.set(home, cfg, opts); else this.homeDecor.clear();
+  }
+  // (decorating: the spots shown, the picked one lit; the camera turns to look at it)
+  showSpots(on, selected = null) {
+    this.homeDecor.showSpots(on, selected);
+    const s = selected && this.homeDecor.spot(selected);
+    if (s) {
+      // (the camera from the room's middle towards it: the spot in the middle of the screen)
+      const y = s.kind === 'wall' ? s.y - 0.4 : 0.6, cx = 0, cz = 2.5, d = Math.hypot(cx - s.x, cz - s.z) || 1;
+      const az = Math.atan2(cx - s.x, cz - s.z) * 180 / Math.PI, near = (this.orbit.az + ((az - this.orbit.az + 540) % 360) - 180);
+      this.tween = { t: 0, seconds: 0.7, from: { target: this.orbit.target.clone(), az: this.orbit.az, el: this.orbit.el, dist: this.orbit.dist }, to: { target: new THREE.Vector3(s.x, y, s.z), az: near, el: s.kind === 'wall' ? 8 : 22, dist: Math.min(5.2, d * 0.85) } };
+      this.view = 'spot';
+    }
   }
 
   // ---------- the ROADBOOK on its stand (docs/ROADBOOK.md) ----------
@@ -518,6 +541,7 @@ export class GarageScene {
   // ---------- each frame ----------
   update(dt) {
     if (this.exitRun) this.#driveOutFrame(dt);
+    if (this.home) this.homeDecor.frame(dt, this.camera, this.orbit.target);
     // the lift (and its hum)
     const L = this.lift, dir = Math.sign(L.target - L.y);
     if (dir) { L.y += dir * Math.min(Math.abs(L.target - L.y), dt * 0.75); this.sounds?.lift(true); } else if (!this.exitRun?.started) this.sounds?.lift(false);

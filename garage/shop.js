@@ -21,6 +21,7 @@ import { fingerprint } from './fingerprint.js';
 import { partWork, shellWork, workCost } from './repair.js';
 import { takes } from './validate.js';
 import { levelOf } from '../quest/rules.js';
+import { homeSpaces, homesOf } from './homes.js';
 import { rng, hashSeed } from '../ai/rng.js';
 
 const DAY = 86_400_000;
@@ -160,7 +161,8 @@ export function carSellValue(db, profile, carInstanceId, { keep = [] } = {}, now
 export const needsConfirm = (db, value) => value >= (shopOf(db).confirmAbove ?? 5000);
 
 // ---------- the garage's space; refunds ----------
-export const capacity = (db, profile) => (shopOf(db).garage?.slots ?? 3) + (profile?.garageSlots ?? 0);
+// (your own garages add spaces too: garage/homes.js homeSpaces)
+export const capacity = (db, profile) => (shopOf(db).garage?.slots ?? 3) + (profile?.garageSlots ?? 0) + homeSpaces(homesOf(db), profile);
 export function slotPrice(db, profile) {
   const G = shopOf(db).garage ?? {}, bought = profile?.garageSlots ?? 0;
   if (bought >= (G.maxExtra ?? 0)) return null;

@@ -1,0 +1,91 @@
+{
+  "_note": "Your own garages (docs/HOMES.md; garage/homes.js the rules, garage/player/service.js buyHome and the rest). The garages the editors place on the maps (data/world/garages.json) are everyone's and can't be changed; these are bought, placed beside a road where you choose and made your own. slots: the player level that lets you buy each one and what it costs (at most max, all three at the top level). sellBack: of what was paid for the garage and its upgrades, back when it's sold (its decorations go back to your box). placement: where one may stand (garage/homeSite.js) — beside an ordinary road on the ground (classes), with the building clear of other roads, buildings, trees and water and the ground level enough (fit: play/garageFit.js), and out of the way: so far from the game's own garages, your other garages, quests and race venues, and the region's start. levels: a garage's levels — the player level each needs, what it costs to reach, its room (rooms: the workshop's size inside), its decoration spots, the cars it gives room for (cars: added to the garage's spaces) and its perks (sign: your name over it; neon: lit strips in your colour; tows: tows bring you here; travel: go there from My garages; trophies: your gold medals on the wall; turntable: the showroom turntable; gold: the gold sign). themes: the floor, the walls and the neon, each at a garage level and a price (0: free). decor: what can stand on the floor or hang on the wall, at a garage level and a price; bought into your box, placed on a spot, taken down back into the box.",
+  "max": 3,
+  "slots": [
+    { "level": 5, "price": 30000 },
+    { "level": 25, "price": 120000 },
+    { "level": 50, "price": 300000 }
+  ],
+  "sellBack": 0.5,
+  "nameMax": 22,
+  "placement": {
+    "reach": 14,
+    "classes": ["primary", "secondary", "tertiary", "unclassified", "residential", "road", "service", "track", "living_street"],
+    "minWidth": 3,
+    "junction": 18,
+    "bend": 2.5,
+    "roadClear": 5,
+    "fromGarage": 250,
+    "fromOwn": 300,
+    "fromMarker": 70,
+    "fromSpawn": 150,
+    "fit": { "cut": 3, "fill": 4, "grade": 0.15, "pitch": 0.16 }
+  },
+  "rooms": {
+    "small": { "width": 14, "depth": 18 },
+    "medium": { "width": 19, "depth": 21 },
+    "large": { "width": 24, "depth": 24 }
+  },
+  "levels": [
+    { "level": 1, "playerLevel": 1, "cost": 0, "room": "small", "spots": 8, "cars": 1, "perks": ["sign"] },
+    { "level": 2, "playerLevel": 8, "cost": 15000, "room": "small", "spots": 12, "cars": 1, "perks": ["sign", "neon"] },
+    { "level": 3, "playerLevel": 15, "cost": 40000, "room": "medium", "spots": 18, "cars": 2, "perks": ["sign", "neon", "tows"] },
+    { "level": 4, "playerLevel": 25, "cost": 90000, "room": "medium", "spots": 24, "cars": 2, "perks": ["sign", "neon", "tows", "travel", "trophies"] },
+    { "level": 5, "playerLevel": 35, "cost": 180000, "room": "large", "spots": 32, "cars": 3, "perks": ["sign", "neon", "tows", "travel", "trophies", "turntable", "gold"] }
+  ],
+  "themes": {
+    "floor": {
+      "concrete": { "name": "Polished concrete", "level": 1, "price": 0 },
+      "checker": { "name": "Checker tiles", "level": 1, "price": 2500 },
+      "epoxy_red": { "name": "Red epoxy", "level": 2, "price": 6000 },
+      "epoxy_blue": { "name": "Midnight epoxy", "level": 2, "price": 6000 },
+      "diamond": { "name": "Diamond plate", "level": 3, "price": 9000 },
+      "carbon": { "name": "Carbon weave", "level": 4, "price": 15000 },
+      "hex": { "name": "Glow hex tiles", "level": 5, "price": 24000 }
+    },
+    "walls": {
+      "workshop": { "name": "Workshop grey", "level": 1, "price": 0 },
+      "brick": { "name": "Old brick", "level": 1, "price": 3000 },
+      "white": { "name": "White tile", "level": 2, "price": 5000 },
+      "stripes": { "name": "Racing stripes", "level": 3, "price": 9000 },
+      "midnight": { "name": "Midnight panels", "level": 4, "price": 14000 },
+      "graffiti": { "name": "Street art", "level": 5, "price": 22000 }
+    },
+    "neon": {
+      "cyan": { "name": "Cyan", "colour": "#2de2ff", "level": 2, "price": 0 },
+      "pink": { "name": "Hot pink", "colour": "#ff3dbb", "level": 2, "price": 1500 },
+      "purple": { "name": "Ultraviolet", "colour": "#8a5cff", "level": 2, "price": 1500 },
+      "green": { "name": "Toxic green", "colour": "#5dff6a", "level": 3, "price": 2500 },
+      "orange": { "name": "Sunset orange", "colour": "#ff8a24", "level": 3, "price": 2500 },
+      "red": { "name": "Brake-light red", "colour": "#ff2a3a", "level": 4, "price": 4000 },
+      "gold": { "name": "Champion gold", "colour": "#ffc83d", "level": 5, "price": 8000 }
+    }
+  },
+  "decor": {
+    "toolchest": { "name": "Red tool chest", "kind": "floor", "level": 1, "price": 1200 },
+    "tyres": { "name": "Stack of tyres", "kind": "floor", "level": 1, "price": 400 },
+    "drums": { "name": "Oil drums", "kind": "floor", "level": 1, "price": 600 },
+    "cones": { "name": "Traffic cones", "kind": "floor", "level": 1, "price": 250 },
+    "plant": { "name": "Potted palm", "kind": "floor", "level": 1, "price": 500 },
+    "workbench": { "name": "Workbench", "kind": "floor", "level": 1, "price": 1500 },
+    "sofa": { "name": "Leather sofa", "kind": "floor", "level": 2, "price": 3500 },
+    "fridge": { "name": "Drinks fridge", "kind": "floor", "level": 2, "price": 2800 },
+    "engine": { "name": "Engine on a stand", "kind": "floor", "level": 2, "price": 5500 },
+    "arcade": { "name": "Arcade racer", "kind": "floor", "level": 3, "price": 7500 },
+    "jukebox": { "name": "Jukebox", "kind": "floor", "level": 3, "price": 6500 },
+    "trophycase": { "name": "Trophy cabinet", "kind": "floor", "level": 4, "price": 12000 },
+    "neonpillar": { "name": "Neon pillar", "kind": "floor", "level": 5, "price": 9000 },
+    "poster_jdm": { "name": "Night-run poster", "kind": "wall", "level": 1, "price": 350 },
+    "poster_flag": { "name": "Chequered flag", "kind": "wall", "level": 1, "price": 300 },
+    "clock": { "name": "Workshop clock", "kind": "wall", "level": 1, "price": 450 },
+    "pegboard": { "name": "Tool board", "kind": "wall", "level": 1, "price": 900 },
+    "plates": { "name": "Number plates", "kind": "wall", "level": 2, "price": 1800 },
+    "tv": { "name": "Big screen", "kind": "wall", "level": 2, "price": 4500 },
+    "helmets": { "name": "Helmet shelf", "kind": "wall", "level": 3, "price": 5200 },
+    "neon_ogni": { "name": "OGNI STRADA neon", "kind": "wall", "level": 3, "price": 6000 },
+    "neon_nitro": { "name": "NITRO neon", "kind": "wall", "level": 3, "price": 6000 },
+    "neon_open": { "name": "OPEN 24/7 neon", "kind": "wall", "level": 4, "price": 7000 },
+    "wing": { "name": "Carbon wing", "kind": "wall", "level": 4, "price": 9500 },
+    "neon_crown": { "name": "Crown neon", "kind": "wall", "level": 5, "price": 12000 }
+  }
+}

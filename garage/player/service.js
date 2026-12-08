@@ -26,8 +26,12 @@ import { feeOf, bustFineOf } from '../../content/quests.js';
 import { earnTokens, spendToken, tokensNow } from '../repairTokens.js';
 import { basicRepair, drivability, ownedBySocket, partWork, repairPart, repairShell, shellWork, workCost } from '../repair.js';
 import { migrateRecording } from '../../quest/recording.js';
+import { levelOf } from '../../quest/rules.js';
+import { cleanName, defaultTheme, homeSellValue, homesOf, nextHome, nextLevel, spotsOf, themeLock } from '../homes.js';
 
 const ATTACH = ['attached', 'loose', 'detached'];
+// (metres between two places, near enough for a few hundred)
+const metres = (a, b) => { const k = Math.PI / 180, x = (b.lon - a.lon) * k * Math.cos((a.lat + b.lat) / 2 * k), y = (b.lat - a.lat) * k; return Math.hypot(x, y) * 6371000; };
 // (JSON with every object's keys in order: two saves the same whatever order their keys came in)
 const canonical = x => JSON.stringify(x, (k, v) => v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.keys(v).sort().map(j => [j, v[j]])) : v);
 
@@ -44,6 +48,14 @@ export const METHODS = {
   buyGarageSlot: '() room for one more car',
   chooseStarter: '(carId) the first launch\'s starter car: one of economy.starterChoices instead of the starting car, once, before anything else (play/onboarding.js)',
   towCar: '() a tow to the garage (data/economy.json tow.fee; with less money it takes what you have) → { cost }',
+  buyHome: '({ name, region, location: { lat, lon, alt, heading } }) your own garage, where it was checked it may stand (garage/homeSite.js), if your level allows another (data/homes.json slots) → { home, cost }',
+  upgradeHome: '(homeId) the garage up a level (its room, spots, perks: data/homes.json levels) → { home, cost }',
+  sellHome: '(homeId) the garage gone, for homes.sellBack of what it cost; its decorations back in your box → { amount }',
+  renameHome: '(homeId, name)',
+  buyTheme: '(kind, themeId) a floor, wall or neon theme for all your garages',
+  setHomeTheme: '(homeId, { floor, walls, neon }) a garage's theme (bought, and its level high enough)',
+  buyDecor: '(decorId, { homeId, spot }) a decoration into your box (with homeId and spot: put there too)',
+  placeDecor: '(homeId, spot, decorId | null) a decoration from your box onto a spot (what was there back in the box); null: taken down',
   getUsedLot: '→ { day, endsAt, listings } today\'s used cars',
   repairPart: '(instanceId) back to 100%, its dents out, its mechanical damage put right and bolted back on, for its repair cost',
   repairParts: '([instanceId]) several at once (repair all)',
@@ -757,6 +769,148 @@ export class LocalPlayerService extends PlayerService {
       p.money -= cost;
       if (cost) logShop(p, { at: this.now(), what: 'tow', name: 'Tow to the garage', amount: -cost });
       return { result: { cost, fee } };
+    });
+  }
+
+  // ---------- your own garages (garage/homes.js, data/homes.json; docs/HOMES.md) ----------
+  #homeCfg() { return homesOf(this.db); }
+  #playerLevel(p) { return levelOf(p.xp ?? 0, this.quests?.config?.levels ? this.quests.config : { levels: { base: 400, growth: 0.25, max: 50 } }); }
+  #home(p, homeId) { const h = (p.homes ?? []).find(x => x.id === homeId); return h ? { home: h } : { error: 'That garage isn\'t yours.' }; }
+  buyHome({ name, region = null, location } = {}) {
+    return this.#change('home', p => {
+      const cfg = this.#homeCfg();
+      if (!cfg) return { error: 'Garages of your own aren\'t in the game yet.' };
+      const L = location, level = this.#playerLevel(p), next = nextHome(cfg, p, level);
+      if (!next) return { error: `You have all ${cfg.max ?? 3} garages you can own.` };
+      if (!next.open) return { error: `Your ${['first', 'second', 'third'][next.index] ?? 'next'} garage comes at level ${next.level} (you're level ${level}).` };
+      if (!L || !Number.isFinite(L.lat) || !Number.isFinite(L.lon) || !Number.isFinite(L.heading)) return { error: 'There\'s no place for it.' };
+      // (well apart from your others: the client checked the rest of the place — garage/homeSite.js)
+      const apart = cfg.placement?.fromOwn ?? 300;
+      for (const h of p.homes ?? []) if (metres(h.location, L) < apart) return { error: `Too near ${h.name}: your garages are at least ${apart} m apart.` };
+      const unpaid = this.#pay(p, next.price, 'the garage costs');
+      if (unpaid) return unpaid;
+      const ids = new Set((p.homes ?? []).map(h => h.id));
+      let n = 1; while (ids.has(`home${n}`)) n++;
+      const home = { id: `home${n}`, name: cleanName(cfg, name) ?? `${p.homes?.length ? `Garage ${n}` : 'My Garage'}`, region: typeof region === 'string' ? region : null,
+        location: { lat: L.lat, lon: L.lon, alt: Number.isFinite(L.alt) ? L.alt : 0, heading: ((L.heading % 360) + 360) % 360, altFrom: 'road' },
+        level: 1, paid: this.unlimited ? 0 : next.price, built: this.now(), theme: defaultTheme(cfg), decor: {} };
+      (p.homes ??= []).push(home);
+      p.decor ??= { box: {}, themes: [] };
+      logShop(p, { at: this.now(), what: 'home', name: home.name, amount: -(this.unlimited ? 0 : next.price) });
+      return { result: { home: clone(home), cost: this.unlimited ? 0 : next.price } };
+    });
+  }
+  upgradeHome(homeId) {
+    return this.#change('home', p => {
+      const cfg = this.#homeCfg(), f = this.#home(p, homeId);
+      if (f.error) return f;
+      const h = f.home, up = nextLevel(cfg, h), level = this.#playerLevel(p);
+      if (!up) return { error: `${h.name} is as big as it gets.` };
+      if (level < up.playerLevel) return { error: `Level ${up.level} needs you at level ${up.playerLevel} (you're level ${level}).` };
+      const unpaid = this.#pay(p, up.cost, `level ${up.level} costs`);
+      if (unpaid) return unpaid;
+      h.level = up.level; h.paid = (h.paid ?? 0) + (this.unlimited ? 0 : up.cost);
+      logShop(p, { at: this.now(), what: 'home', name: `${h.name}: level ${up.level}`, amount: -(this.unlimited ? 0 : up.cost) });
+      return { result: { home: clone(h), cost: this.unlimited ? 0 : up.cost } };
+    });
+  }
+  sellHome(homeId) {
+    return this.#change('home', p => {
+      const cfg = this.#homeCfg(), f = this.#home(p, homeId);
+      if (f.error) return f;
+      const h = f.home, amount = homeSellValue(cfg, h);
+      // (its car spaces go with it: not with more cars than the garage would have room for)
+      const room = capacity(this.db, { ...p, homes: p.homes.filter(x => x.id !== homeId) }), cars = Object.keys(p.cars).length;
+      if (cars > room) return { error: `${h.name} holds cars you'd have no room for: sell ${cars - room === 1 ? 'a car' : `${cars - room} cars`} first.` };
+      p.decor ??= { box: {}, themes: [] };
+      for (const id of Object.values(h.decor ?? {})) p.decor.box[id] = (p.decor.box[id] ?? 0) + 1;
+      p.homes = p.homes.filter(x => x.id !== homeId);
+      p.money += amount;
+      logShop(p, { at: this.now(), what: 'sell', name: h.name, amount });
+      return { result: { amount } };
+    });
+  }
+  renameHome(homeId, name) {
+    return this.#change('home', p => {
+      const f = this.#home(p, homeId);
+      if (f.error) return f;
+      const n = cleanName(this.#homeCfg(), name);
+      if (!n) return { error: 'A garage needs a name.' };
+      f.home.name = n;
+      return { result: { home: clone(f.home) } };
+    });
+  }
+  buyTheme(kind, themeId) {
+    return this.#change('home', p => {
+      const t = this.#homeCfg()?.themes?.[kind]?.[themeId];
+      if (!t) return { error: 'There\'s no such theme.' };
+      p.decor ??= { box: {}, themes: [] };
+      const key = `${kind}.${themeId}`;
+      if (!t.price || p.decor.themes.includes(key)) return { error: 'You have that one already.' };
+      if (!(p.homes ?? []).some(h => h.level >= t.level)) return { error: `${t.name} needs a level ${t.level} garage.` };
+      const unpaid = this.#pay(p, t.price, `${t.name} costs`);
+      if (unpaid) return unpaid;
+      p.decor.themes.push(key);
+      logShop(p, { at: this.now(), what: 'buy', name: t.name, amount: -(this.unlimited ? 0 : t.price) });
+      return { result: { cost: this.unlimited ? 0 : t.price } };
+    });
+  }
+  setHomeTheme(homeId, theme = {}) {
+    return this.#change('home', p => {
+      const cfg = this.#homeCfg(), f = this.#home(p, homeId);
+      if (f.error) return f;
+      for (const k of ['floor', 'walls', 'neon']) {
+        if (theme[k] == null) continue;
+        const why = themeLock(cfg, p, f.home, k, theme[k]);
+        if (why) return { error: why };
+        f.home.theme[k] = theme[k];
+      }
+      return { result: { home: clone(f.home) } };
+    });
+  }
+  // (onto a spot: what was there back in the box)
+  #place(p, cfg, h, spot, decorId) {
+    const s = spotsOf(cfg, h).find(x => x.id === spot);
+    if (!s) return { error: 'There\'s no such spot in this garage.' };
+    const box = (p.decor ??= { box: {}, themes: [] }).box, was = h.decor[spot];
+    if (decorId == null) { if (was) { box[was] = (box[was] ?? 0) + 1; delete h.decor[spot]; } return null; }
+    const d = cfg.decor?.[decorId];
+    if (!d) return { error: 'There\'s no such decoration.' };
+    if (d.kind !== s.kind) return { error: `That goes ${d.kind === 'wall' ? 'on a wall' : 'on the floor'}.` };
+    if (!(box[decorId] > 0)) return { error: `There's no ${d.name} in your box.` };
+    if (was === decorId) return null;
+    box[decorId] -= 1; if (!box[decorId]) delete box[decorId];
+    if (was) box[was] = (box[was] ?? 0) + 1;
+    h.decor[spot] = decorId;
+    return null;
+  }
+  buyDecor(decorId, { homeId = null, spot = null } = {}) {
+    return this.#change('home', p => {
+      const cfg = this.#homeCfg(), d = cfg?.decor?.[decorId];
+      if (!d) return { error: 'There\'s no such decoration.' };
+      if (!(p.homes ?? []).some(h => h.level >= d.level)) return { error: `${d.name} needs a level ${d.level} garage.` };
+      const unpaid = this.#pay(p, d.price, `${d.name} costs`);
+      if (unpaid) return unpaid;
+      const box = (p.decor ??= { box: {}, themes: [] }).box;
+      box[decorId] = (box[decorId] ?? 0) + 1;
+      logShop(p, { at: this.now(), what: 'buy', name: d.name, amount: -(this.unlimited ? 0 : d.price) });
+      if (homeId && spot) {
+        const f = this.#home(p, homeId);
+        if (f.error) return f;
+        if (f.home.level < d.level) return { error: `${d.name} needs this garage at level ${d.level}.` };
+        const bad = this.#place(p, cfg, f.home, spot, decorId);
+        if (bad) return bad;
+      }
+      return { result: { cost: this.unlimited ? 0 : d.price } };
+    });
+  }
+  placeDecor(homeId, spot, decorId = null) {
+    return this.#change('home', p => {
+      const cfg = this.#homeCfg(), f = this.#home(p, homeId);
+      if (f.error) return f;
+      const d = decorId ? cfg?.decor?.[decorId] : null;
+      if (d && f.home.level < d.level) return { error: `${d.name} needs this garage at level ${d.level}.` };
+      return this.#place(p, cfg, f.home, spot, decorId) ?? { result: { home: clone(f.home) } };
     });
   }
 

@@ -15,6 +15,23 @@
     "created": { "type": "string" },
     "saved": { "type": "string", "description": "When it was last saved (ISO time)" },
     "hints": { "type": "array", "items": { "type": "string", "pattern": "^[a-zA-Z0-9_]+$" }, "description": "First-time hints seen (garage/hints.js)" },
+    "homes": {
+      "type": "array", "maxItems": 3, "description": "Your own garages (garage/homes.js, data/homes.json; docs/HOMES.md)",
+      "items": {
+        "type": "object", "required": ["id", "name", "location", "level"], "additionalProperties": false,
+        "properties": {
+          "id": { "type": "string" }, "name": { "type": "string", "maxLength": 40 }, "region": { "type": ["string", "null"] },
+          "location": { "type": "object", "required": ["lat", "lon", "heading"], "properties": { "lat": { "type": "number" }, "lon": { "type": "number" }, "alt": { "type": "number" }, "heading": { "type": "number" }, "altFrom": { "type": "string" } } },
+          "level": { "type": "integer", "minimum": 1 }, "paid": { "type": "number", "minimum": 0 }, "built": { "type": ["string", "null"] },
+          "theme": { "type": "object", "properties": { "floor": { "type": "string" }, "walls": { "type": "string" }, "neon": { "type": "string" } } },
+          "decor": { "type": "object", "additionalProperties": { "type": "string" }, "description": "spot → decoration" }
+        }
+      }
+    },
+    "decor": {
+      "type": "object", "description": "What's bought for your garages: decorations not on a spot (box: id → how many) and the themes bought (kind.id)",
+      "properties": { "box": { "type": "object", "additionalProperties": { "type": "integer", "minimum": 1 } }, "themes": { "type": "array", "items": { "type": "string" } } }
+    },
     "xp": { "type": "integer", "minimum": 0, "description": "All the xp earned (quests): the level follows from it (quest/rules.js levelOf, data/quests.json levels)" },
     "quests": {
       "type": "object",

@@ -25,6 +25,8 @@ export async function loadGarageData(readJson) {
   const validator = createValidator(schemas), problems = [], cars = {}, parts = {};
   const check = (file, schema, data) => { for (const e of validator.validate(schema, data)) problems.push({ file, path: e.path, message: e.message }); };
   const [carIndex, partIndex, finishFile, condition, classes, economy, damage, sessions, hints, standards] = await Promise.all(['data/cars/index.json', 'data/parts/index.json', 'data/finishes.json', 'data/condition.json', 'data/classes.json', 'data/economy.json', 'data/damage.json', 'data/sessions.json', 'data/hints.json', 'data/content/standards.json'].map(f => readJson(f)));
+  // (your own garages' settings: data/homes.json — a game without the file has none)
+  const homes = await Promise.resolve().then(() => readJson('data/homes.json')).catch(() => null);
   check('data/finishes.json', 'finishes.schema.json', finishFile);
   check('data/economy.json', 'economy.schema.json', economy);
   check('data/condition.json', 'condition.schema.json', condition);
@@ -77,7 +79,7 @@ export async function loadGarageData(readJson) {
   }
   if (!cars[economy.startingCar]) problems.push({ file: 'data/economy.json', path: 'startingCar', message: `there's no car "${economy.startingCar}"` });
   for (const id of economy.starterChoices ?? []) if (!cars[id]) problems.push({ file: 'data/economy.json', path: 'starterChoices', message: `there's no car "${id}"` });
-  return { db: { cars, parts, finishes, condition, classes, economy, damage, sessions, hints, standards }, problems, validator };
+  return { db: { cars, parts, finishes, condition, classes, economy, damage, sessions, hints, standards, homes }, problems, validator };
 }
 
 // ---------- The garage ----------

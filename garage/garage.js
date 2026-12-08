@@ -19,6 +19,10 @@ import { createSounds } from './sounds.js';
 let g = null;          // everything made once: renderer, scene, screen
 let workshop = null;   // the garage's logic on the player's profile (its undo history lasts the visit to the page)
 let active = false, testing = false, noticesShown = false, hooks = {};
+// (your own garage, if it's one of yours you drove into — docs/HOMES.md: its id; null: a garage on the map)
+let pendingHome = null, homeId = null;
+export function setHome(id) { pendingHome = id ?? null; }
+export const currentHome = () => homeId;
 const MODE_KEY = 'driveWorld.garage.mode';
 
 async function create() {
@@ -56,6 +60,7 @@ async function create() {
     scene.resize(innerWidth, innerHeight);
     if (active) screen.render();
   });
+  session.player.on(({ what }) => { if (what === 'home' && active) { showHome(); screen.render(); } });
   return { session, renderer, root, scene, screen, sounds, models, rig, last: 0 };
 }
 
@@ -76,6 +81,10 @@ export async function enter(h = {}) {
     try { mode = localStorage.getItem(MODE_KEY) || 'quick'; } catch { /* default */ }
     workshop = new Workshop({ db: session.db, service: session.player, mode });
   }
+  // (your own garage, dressed as you left it — back from a test drive, the same one)
+  if (!testing) homeId = pendingHome;
+  pendingHome = null;
+  showHome();
   // (back from a test drive: the screen as it was; otherwise a fresh visit)
   scene.resetDriveOut();
   if (!testing) screen.reset();
@@ -100,6 +109,16 @@ export async function enter(h = {}) {
   if (workshop.safetyNet.offered) screen.hint('safetyNet');
   // what loading the save changed (a part that's gone from the game, refunded; an old save brought up to date)
   if (!noticesShown && session.notices.length) { noticesShown = true; screen.notice('Your save was brought up to date', session.notices); }
+}
+
+// your garage's room as the save has it now (again whenever it changes: a decoration, a theme, a level)
+function showHome() {
+  if (!g) return;
+  const p = g.session.player.profile, cfg = g.session.db.homes, home = homeId ? p?.homes?.find(h => h.id === homeId) ?? null : null;
+  if (homeId && !home) homeId = null;
+  const trophies = Object.values(p?.quests ?? {}).filter(q => q?.medal === 'gold').length;
+  g.scene.setHome(home, cfg, { trophies });
+  g.screen.home = home;
 }
 
 export function exit() {

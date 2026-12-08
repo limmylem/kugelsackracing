@@ -27,6 +27,7 @@ import { dentsOf, packLog, unpackDents } from '../damageLog.js';
 import { needsWork, partWork, priceOf, shellWork, workCost } from '../repair.js';
 import { checkQuests } from './quests.js';
 import { checkTokens } from '../repairTokens.js';
+import { cleanHomes, homesOf } from '../homes.js';
 
 export const PROFILE_VERSION = 4;
 export const clone = x => JSON.parse(JSON.stringify(x));
@@ -238,6 +239,8 @@ export function checkProfile(input, db) {
   checkQuests(profile);
   // the repair tokens (garage/repairTokens.js)
   checkTokens(profile, db.economy.repairTokens);
+  // (your own garages: as the game has them now — garage/homes.js)
+  cleanHomes(homesOf(db), profile);
   // parts whose definition is gone
   const gone = new Map();
   for (const [id, p] of Object.entries(profile.parts)) {
