@@ -1,12 +1,12 @@
 {
  "_note": "Hard-coded English a player reads, per file, still to move into locales/ (tools/i18n.mjs). It may only go down: npm run i18n -- baseline after moving some out.",
- "total": 737,
+ "total": 732,
  "files": {
   "account/account.js": 3,
   "account/credits.html": 7,
   "account/index.html": 7,
   "account/status.js": 13,
-  "garage/garageUi.js": 208,
+  "garage/garageUi.js": 204,
   "garage/playtest.js": 1,
   "garage/profileCard.js": 20,
   "garage/visual.js": 1,
@@ -32,7 +32,7 @@
   "testtrack/effectsPanel.js": 6,
   "testtrack/gauges.js": 6,
   "testtrack/hintCard.js": 1,
-  "testtrack/playerHud.js": 13,
+  "testtrack/playerHud.js": 12,
   "testtrack/realWorld.js": 3,
   "testtrack/telemetryPanel.js": 10,
   "testtrack/test-scene.js": 94,

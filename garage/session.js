@@ -107,6 +107,8 @@ async function create() {
       player = new LocalPlayerService({ db, storage: new MemoryStorage(), quests, questGate });
       loaded = await player.init();
     }
+    // (no server: the ROADBOOK runs on this device, counting this save's races, cars and parts)
+    if (!A?.server) void import('../roadbook/client.js').then(m => m.roadbook().useLocal(player)).catch(err => console.warn(`The ROADBOOK isn't on this time (${err.message}).`));
   }
   if (loaded.notices.length) console.warn(`Your save was brought up to date:\n${loaded.notices.map(n => `  · ${n}`).join('\n')}`);
   const garage = new Garage(db, garageStateOf(loaded.updatedState, db));

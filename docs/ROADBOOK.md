@@ -31,6 +31,43 @@ the game ──pings (positions, twice a second)────────┘     
   also carries an Idempotency-Key, so the same request sent twice gets the first answer.
 - **Everything is tagged with its season id**, so a season can be archived later.
 
+## Where players find it: the book in the garage
+
+The ROADBOOK is a book on a lit stand in the garage, beside the lift (`garage/garageScene.js`, `#roadbookStand`). Its
+cover is drawn in the season's colour with its name and the player's tier. Clicking the book, or the neon label over
+it (`garage/garageUi.js`, `.g-book`), opens it (`ui/roadbook.js`). Like the lift's posts, the stand fades out when it
+stands between the camera and the car. It isn't on the dock any more.
+
+Inside, it's a season pass:
+
+- **The Road**: the season's points as a road. There's a mile post for every tier (one every 50 points), each
+  chapter's gate where it opens (with its finish-them-all tokens), the finish flag at the end, and the player's car
+  where their points have got them. Below it are the cards for the chapter they're on.
+- **Challenges**: every chapter's challenge cards, with their progress bars, points and tokens.
+- **Expeditions**: each one's stages as a route, the stage under way (its clue, hint and time limit), and a start button.
+- **Store**: the season shop. Every price is shown, and nothing is random. An item's colour (common, rare, epic,
+  legendary, mythic) comes from its price alone. Below it is every token earned and spent.
+- **Driver file**: the Personal History as a street licence, with stat tiles, places, Expeditions and records.
+
+The tiers are only a way of showing points: the rules (chapters open at `unlockAt` points, tokens per challenge) are
+unchanged.
+
+## No server: the ROADBOOK on the player's device
+
+With no game server (`SERVER` off, docs/DEPLOYMENT.md), the same rules run in the game (`roadbook/local.js`) and are
+kept in the browser (`localStorage`, `driveWorld.roadbook.v1`). Its view has the same shape as the server's, and
+`roadbook/client.js` uses it whenever the site has no server.
+
+- **Events come from the save.** `garage/session.js` hands the local save's service to the ROADBOOK
+  (`roadbook().useLocal(player)`). When an action succeeds, it becomes the same event the server's economy would send:
+  finishing a quest, buying a car (new or used), selling one, fitting a part. Photo mode's save and share count as
+  `photo_saved`. Each event counts once, by its key.
+- **Positions** go through the same `applyPing` as the server's: distance, places and Expedition stages.
+- **The season** starts the first time the ROADBOOK is opened on that device (`start: "beta_open"`), or on its date. It
+  ends `lengthDays` later. Leftover tokens then become cash in the save, once.
+- It's a game on one device, so it can be cheated like the rest of an offline save. When the server comes back, the
+  server's ROADBOOK takes over again, and what was kept on the device stays there.
+
 ## The season's clock
 
 | Status | Who sees it | How it moves on |
@@ -153,14 +190,16 @@ Chapters open at 0, 120 and 320 points. The end-of-season rate is 1 token = $2 (
 - `.tokens(500)`: give tokens
 - `.nextStage()`: start the Expedition if needed, teleport to the next stage and count arriving there. A teleport alone never counts, so this also tells the server it was driven.
 - `.endSeason()`: end the season early, which turns tokens into cash
-- `.show()`: open the journal
+- `.show()`: open the ROADBOOK (the same as clicking the book in the garage)
 
-The commands use `/api/v1/roadbook/dev/*`. Anyone signed in can use them on a development server, but only admins can
+With a server, the commands use `/api/v1/roadbook/dev/*`; with none, they act on the device's own ROADBOOK. Anyone signed in can use them on a development server, but only admins can
 on the live one. The admin page's ROADBOOK tab can also start or end the season and give a player tokens. Every admin
 action is in the admins' log with its reason.
 
 **Tests:**
 - `tests/unit/roadbook.test.mjs`: the rules. `npm run test:unit`
+- `tests/unit/roadbookLocal.test.mjs`: the ROADBOOK with no server (its ledger, shop, season clock, and the save's
+  actions as events). `npm run test:unit`
 - `server/test/roadbook.test.ts`: the server end to end. `npm run test:server`
 
 ## Not built yet

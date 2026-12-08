@@ -21,6 +21,9 @@ import { restingStance } from './stats.js';
 import { camberOf, wheelTransform } from '../physics/sockets.js';
 
 export const LIFT_HEIGHT = 1.35;
+// The ROADBOOK's stand: beside the bay, off the car's left rear (the overview sees it to the right of the car), turned
+// towards the overview's camera
+const BOOK = { at: [2.15, 0, -0.95], facing: 0.36, scale: 1.3 };
 // Camera views, in the car frame (+z forward, +x left): what to look at, from which way (az: degrees
 // round from the front towards the left side; el: up), how far; lift: raise the car; open: a panel
 export const VIEWS = {
@@ -109,6 +112,7 @@ export class GarageScene {
     this.#room();
     this.#door();
     this.#lift();
+    this.#roadbookStand();
     this.carGroup = new THREE.Group();
     this.scene.add(this.carGroup);
     // (the car on its springs, parked: raised or lowered and pitched so its tyres stand on the floor — a lower ride
@@ -286,6 +290,140 @@ export class GarageScene {
     fixed.add(box(3.68, 0.2, 0.24, top, 0, 3.35, 0.15));
     this.scene.add(fixed, this.liftMoving);
   }
+
+  // ---------- the ROADBOOK on its stand (docs/ROADBOOK.md) ----------
+  // A black-leather book on a steel lectern beside the bay, its cover lit in the season's colour: clicked (or its label,
+  // garage/garageUi.js), the ROADBOOK opens (ui/roadbook.js). It fades, like the lift's posts, when it's in the way.
+  #roadbookStand() {
+    const s = this.scene, at = BOOK.at, g = new THREE.Group();
+    g.position.set(at[0], 0, at[2]); g.rotation.y = BOOK.facing; g.scale.setScalar(BOOK.scale);
+    const fadeable = [];
+    const mat = (o) => { const m = new THREE.MeshStandardMaterial({ transparent: true, ...o }); fadeable.push(m); return m; };
+    const box = (w, h, d, m, x, y, z, parent = g) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); b.position.set(x, y, z); b.castShadow = true; b.receiveShadow = true; parent.add(b); return b; };
+    const steel = mat({ color: '#23272e', roughness: 0.35, metalness: 0.75 }), dark = mat({ color: '#121418', roughness: 0.6, metalness: 0.4 });
+    // (the lectern: a plate, a column, a slanted top with a lip the book rests on)
+    box(0.56, 0.035, 0.44, dark, 0, 0.018, 0);
+    box(0.09, 0.86, 0.09, steel, 0, 0.46, -0.02);
+    const top = new THREE.Group(); top.position.set(0, 0.92, 0); top.rotation.x = 0.55; g.add(top);
+    box(0.54, 0.025, 0.44, steel, 0, 0, 0, top);
+    box(0.54, 0.05, 0.02, steel, 0, 0.02, 0.22, top);
+    // (neon under the plate, in the season's colour, and its glow on the floor)
+    const neon = new THREE.MeshBasicMaterial({ color: '#8a5cff', toneMapped: false, transparent: true });
+    for (const [w, d, x, z] of [[0.5, 0.012, 0, 0.215], [0.5, 0.012, 0, -0.215], [0.012, 0.42, 0.275, 0], [0.012, 0.42, -0.275, 0]]) { const m = new THREE.Mesh(new THREE.BoxGeometry(w, 0.012, d), neon); m.position.set(x, 0.006, z); g.add(m); }
+    const c = document.createElement('canvas'); c.width = c.height = 128;
+    const cg = c.getContext('2d'), grad = cg.createRadialGradient(64, 64, 4, 64, 64, 64);
+    grad.addColorStop(0, 'rgba(255,255,255,0.9)'); grad.addColorStop(0.4, 'rgba(255,255,255,0.35)'); grad.addColorStop(1, 'rgba(255,255,255,0)'); cg.fillStyle = grad; cg.fillRect(0, 0, 128, 128);
+    const pool = new THREE.Mesh(new THREE.PlaneGeometry(1.9, 1.9), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), color: '#8a5cff', transparent: true, opacity: 0.55, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }));
+    pool.rotation.x = -Math.PI / 2; pool.position.y = 0.004; g.add(pool);
+    // (the book: covers, spine, the pages' edges, a ribbon — floating a little over the lectern, as if just set down)
+    const book = new THREE.Group(); book.position.set(0, 0.06, 0.01); top.add(book);
+    const W = 0.36, D = 0.46, T = 0.06;
+    const cover = document.createElement('canvas'); cover.width = 512; cover.height = 656;
+    const coverTex = new THREE.CanvasTexture(cover); coverTex.colorSpace = THREE.SRGBColorSpace; coverTex.anisotropy = 8;
+    const leather = mat({ color: '#0d0c10', roughness: 0.55, metalness: 0.1 });
+    const face = mat({ map: coverTex, emissive: '#ffffff', emissiveMap: coverTex, emissiveIntensity: 0.55, roughness: 0.45, metalness: 0.15 });
+    // (the front cover's top face is the artwork: +y of the box)
+    box(W, 0.008, D, [leather, leather, face, leather, leather, leather], 0, T / 2 - 0.004, 0, book);
+    box(W, 0.008, D, leather, 0, -T / 2 + 0.004, 0, book);
+    box(0.014, T, D, leather, -W / 2 + 0.003, 0, 0, book);
+    const edge = document.createElement('canvas'); edge.width = 8; edge.height = 64;
+    const eg = edge.getContext('2d'); for (let i = 0; i < 64; i++) { eg.fillStyle = i % 2 ? '#e8e0cf' : '#cfc6b3'; eg.fillRect(0, i, 8, 1); }
+    const pages = mat({ map: new THREE.CanvasTexture(edge), color: '#ffffff', roughness: 0.9 });
+    box(W - 0.02, T - 0.016, D - 0.012, pages, 0.004, 0, 0, book);
+    const ribbonMat = new THREE.MeshStandardMaterial({ color: '#ff2e88', emissive: '#ff2e88', emissiveIntensity: 0.6, side: THREE.DoubleSide, transparent: true }); fadeable.push(ribbonMat);
+    const ribbon = new THREE.Mesh(new THREE.PlaneGeometry(0.03, 0.16), ribbonMat); ribbon.position.set(0.08, -0.01, D / 2 + 0.07); ribbon.rotation.x = -1.1; book.add(ribbon);
+    // (its light: a glow over it that breathes, and more when it's pointed at)
+    const light = new THREE.PointLight('#8a5cff', 1.2, 3.2, 1.6); light.position.set(0, 1.45, 0.35); g.add(light);
+    s.add(g);
+    this.book = { group: g, book, pick: [book, top], cover, coverTex, neon, pool, light, fadeable, ribbonMat, hover: 0, hovered: false, fade: 1, colour: '#8a5cff', name: '', tier: null, t: 0 };
+    this.setBook({});
+    // (once the display face has loaded: the cover drawn again with it)
+    document.fonts?.ready?.then(() => this.#drawCover()).catch(() => {});
+  }
+  // the season the book's cover shows: { name, colour, tier }
+  setBook({ name = this.book?.name ?? '', colour = this.book?.colour ?? '#8a5cff', tier = this.book?.tier ?? null } = {}) {
+    const B = this.book;
+    if (!B) return;
+    Object.assign(B, { name, colour, tier });
+    B.neon.color.set(colour); B.pool.material.color.set(colour); B.light.color.set(colour);
+    this.#drawCover();
+  }
+  #drawCover() {
+    const B = this.book, c = B.cover, g = c.getContext('2d'), w = c.width, h = c.height, col = B.colour;
+    const face = n => `italic 900 ${n}px Saira, 'Barlow Condensed', Impact, sans-serif`;
+    // (black leather, a faint carbon weave, a stitched border)
+    const bg = g.createRadialGradient(w * 0.5, h * 0.42, 20, w * 0.5, h * 0.5, h * 0.75);
+    bg.addColorStop(0, '#1d1a24'); bg.addColorStop(1, '#060508'); g.fillStyle = bg; g.fillRect(0, 0, w, h);
+    g.globalAlpha = 0.07; g.strokeStyle = '#ffffff'; g.lineWidth = 2;
+    for (let i = -h; i < w; i += 10) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i + h, h); g.stroke(); }
+    g.globalAlpha = 1;
+    g.setLineDash([10, 8]); g.strokeStyle = 'rgba(255,255,255,0.28)'; g.lineWidth = 3; g.strokeRect(22, 22, w - 44, h - 44); g.setLineDash([]);
+    // (the emblem: a neon ring round a road running off to the horizon)
+    const cx = w / 2, cy = h * 0.37, r = 132;
+    g.save(); g.shadowColor = col; g.shadowBlur = 40; g.strokeStyle = col; g.lineWidth = 12; g.beginPath(); g.arc(cx, cy, r, 0, Math.PI * 2); g.stroke(); g.restore();
+    g.strokeStyle = '#ffffff'; g.lineWidth = 3; g.beginPath(); g.arc(cx, cy, r, 0, Math.PI * 2); g.stroke();
+    g.save(); g.beginPath(); g.arc(cx, cy, r - 12, 0, Math.PI * 2); g.clip();
+    const sky = g.createLinearGradient(0, cy - r, 0, cy + 10); sky.addColorStop(0, '#08060f'); sky.addColorStop(1, col); g.fillStyle = sky; g.fillRect(cx - r, cy - r, r * 2, r * 2);
+    g.fillStyle = '#ff2e88'; g.globalAlpha = 0.9; g.beginPath(); g.arc(cx, cy + 6, 52, Math.PI, 0); g.fill(); g.globalAlpha = 1;
+    for (let i = 0; i < 5; i++) { g.fillStyle = '#08060f'; g.fillRect(cx - 60, cy - 30 + i * 8, 120, 2 + i); }
+    g.fillStyle = '#0b0b10'; g.beginPath(); g.moveTo(cx - 6, cy + 6); g.lineTo(cx + 6, cy + 6); g.lineTo(cx + r, cy + r); g.lineTo(cx - r, cy + r); g.closePath(); g.fill();
+    g.fillStyle = '#ffc83d'; for (let i = 0; i < 6; i++) { const y0 = cy + 10 + i * i * 4.2, y1 = y0 + 3 + i * 2.6, k0 = (y0 - cy) / r, k1 = (y1 - cy) / r; g.beginPath(); g.moveTo(cx - 1.5 - k0 * 6, y0); g.lineTo(cx + 1.5 + k0 * 6, y0); g.lineTo(cx + 1.5 + k1 * 6, y1); g.lineTo(cx - 1.5 - k1 * 6, y1); g.closePath(); g.fill(); }
+    g.strokeStyle = col; g.lineWidth = 3; g.beginPath(); g.moveTo(cx - 6, cy + 6); g.lineTo(cx - r, cy + r); g.moveTo(cx + 6, cy + 6); g.lineTo(cx + r, cy + r); g.stroke();
+    g.restore();
+    // (the title, glowing; the season under it)
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.save(); g.font = face(76); g.shadowColor = col; g.shadowBlur = 26; g.fillStyle = '#ffffff'; g.fillText('ROADBOOK', cx, h * 0.69); g.restore();
+    g.fillStyle = '#ffffff'; g.font = face(76); g.fillText('ROADBOOK', cx, h * 0.69);
+    g.fillStyle = col; g.fillRect(cx - 150, h * 0.755, 300, 4);
+    g.font = "700 30px 'Barlow Condensed', 'Arial Narrow', sans-serif"; g.fillStyle = col;
+    const name = (B.name || '').toUpperCase().split('').join(' ');
+    g.fillText(name, cx, h * 0.80);
+    if (B.tier != null) {
+      g.save(); g.translate(w - 86, h - 92); g.rotate(-0.12);
+      g.fillStyle = '#ff2e88'; g.shadowColor = '#ff2e88'; g.shadowBlur = 16; g.fillRect(-52, -24, 104, 48); g.shadowBlur = 0;
+      g.fillStyle = '#ffffff'; g.font = face(30); g.fillText(`T${B.tier}`, 0, 2); g.restore();
+    }
+    g.font = "600 18px 'Barlow Condensed', 'Arial Narrow', sans-serif"; g.fillStyle = 'rgba(255,255,255,0.45)'; g.fillText('OGNI STRADA', cx, h - 56);
+    B.coverTex.needsUpdate = true;
+  }
+  // the book on screen (CSS px): { x, y, visible } — where its label goes
+  bookOnScreen(w, h) {
+    const B = this.book;
+    if (!B) return null;
+    const p = new THREE.Vector3(); B.book.getWorldPosition(p); p.y += 0.36;
+    const v = p.clone().project(this.camera);
+    return { x: (v.x + 1) / 2 * w, y: (1 - v.y) / 2 * h, visible: v.z < 1 && v.z > -1 && B.fade > 0.6 && !this.exitRun };
+  }
+  // is the book under this point (client px)?
+  pickBook(clientX, clientY) {
+    const B = this.book;
+    if (!B || B.fade < 0.6 || this.exitRun) return false;
+    const r = this.renderer.domElement.getBoundingClientRect(), ray = new THREE.Raycaster();
+    ray.setFromCamera(new THREE.Vector2((clientX - r.left) / r.width * 2 - 1, -((clientY - r.top) / r.height) * 2 + 1), this.camera);
+    return ray.intersectObjects(B.pick, true).length > 0;
+  }
+  set bookHovered(on) { if (this.book) this.book.hovered = !!on; }
+  #bookFrame(dt) {
+    const B = this.book;
+    if (!B) return;
+    B.t += dt;
+    B.hover += ((B.hovered ? 1 : 0) - B.hover) * Math.min(1, dt * 10);
+    B.book.position.y = 0.06 + 0.012 * Math.sin(B.t * 1.6) + 0.05 * B.hover;
+    B.book.rotation.z = 0.02 * Math.sin(B.t * 0.9);
+    const breathe = 0.5 + 0.5 * Math.sin(B.t * 2.2);
+    B.light.intensity = (0.9 + 0.5 * breathe + 1.8 * B.hover) * B.fade;
+    B.pool.material.opacity = (0.4 + 0.2 * breathe + 0.3 * B.hover) * B.fade;
+    // (in the way of the camera, like the lift's posts: faded)
+    const c = this.camera.position, t = this.orbit.target, P = BOOK.at;
+    const dx = t.x - c.x, dz = t.z - c.z, len2 = dx * dx + dz * dz;
+    const k = len2 ? ((P[0] - c.x) * dx + (P[2] - c.z) * dz) / len2 : -1;
+    const off = Math.hypot(c.x + dx * k - P[0], c.z + dz * k - P[2]), near = Math.hypot(P[0] - c.x, P[2] - c.z);
+    const want = (k > 0 && k < 1.15 && off < 1.0) || near < 1.2 ? 0.08 : 1;
+    B.fade += (want - B.fade) * Math.min(1, dt * 8);
+    for (const m of B.fadeable) { m.opacity = B.fade; m.depthWrite = B.fade > 0.5; }
+    B.neon.opacity = B.fade;
+  }
+
   // (a post fades while it stands between the camera and what it's looking at)
   #fadePosts(dt) {
     const c = this.camera.position, t = this.orbit.target;
@@ -359,16 +497,20 @@ export class GarageScene {
     const pointers = new Map();
     this.pointers = pointers;
     let pinch = null;
-    el.addEventListener('pointerdown', e => { el.setPointerCapture(e.pointerId); pointers.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (pointers.size === 2) pinch = this.#pinchDist(pointers); });
+    let tap = null;
+    el.addEventListener('pointerdown', e => { el.setPointerCapture(e.pointerId); pointers.set(e.pointerId, { x: e.clientX, y: e.clientY }); tap = pointers.size === 1 ? { x: e.clientX, y: e.clientY, id: e.pointerId } : null; if (pointers.size === 2) pinch = this.#pinchDist(pointers); });
     el.addEventListener('pointermove', e => {
       const p = pointers.get(e.pointerId);
-      if (!p) return;
+      // (pointing at the book: it lifts, and the pointer's a hand)
+      if (!p) { const on = e.pointerType === 'mouse' && this.pickBook(e.clientX, e.clientY); this.bookHovered = on; el.style.cursor = on ? 'pointer' : ''; return; }
+      if (tap && Math.hypot(e.clientX - tap.x, e.clientY - tap.y) > 6) tap = null;
       if (pointers.size === 1) this.orbitBy(-(e.clientX - p.x) * 0.3, (e.clientY - p.y) * 0.25);
       p.x = e.clientX; p.y = e.clientY;
       if (pointers.size === 2) { const d = this.#pinchDist(pointers); if (pinch) this.zoomBy(pinch / d); pinch = d; }
     });
     const up = e => { pointers.delete(e.pointerId); if (pointers.size < 2) pinch = null; };
-    el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
+    el.addEventListener('pointerup', e => { const was = tap; up(e); tap = null; if (was?.id === e.pointerId && this.pickBook(e.clientX, e.clientY)) this.onBook?.(); });
+    el.addEventListener('pointercancel', e => { up(e); tap = null; });
     el.addEventListener('wheel', e => { e.preventDefault(); this.zoomBy(Math.exp(e.deltaY * 0.0012)); }, { passive: false });
   }
   #pinchDist(pointers) { const [a, b] = [...pointers.values()]; return Math.hypot(a.x - b.x, a.y - b.y); }
@@ -434,6 +576,7 @@ export class GarageScene {
     this.shift.x += (want.x - this.shift.x) * Math.min(1, dt * 6); this.shift.y += (want.y - this.shift.y) * Math.min(1, dt * 6);
     this.camera.setViewOffset(W, H, this.shift.x, this.shift.y, W, H);
     this.#fadePosts(dt);
+    this.#bookFrame(dt);
     for (const g of this.ghosts) g.pulse = (g.pulse ?? 0) + dt;
     if (this.ghostMaterial) { const k = Math.sin(performance.now() / 260); this.ghostMaterial.opacity = 0.32 + 0.1 * k; this.xrayMaterial.opacity = 0.2 + 0.06 * k; }
   }

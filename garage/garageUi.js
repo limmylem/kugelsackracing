@@ -120,6 +120,33 @@ export class GarageScreen {
     this.R = roadbook();
     this.R.on(() => { if (this.w && this.visible) this.render(); });
     this.R.grantsCatalogue().then(() => { if (this.w && this.visible) this.render(); }).catch(() => {});
+    // (the ROADBOOK on its stand in the workshop: clicking the book, or its label, opens it — the cover in the season's
+    // colours, its name and the player's tier)
+    this.bookEl = document.createElement('button');
+    this.bookEl.className = 'g-book'; this.bookEl.dataset.act = 'roadbook'; this.bookEl.dataset.key = 'roadbook';
+    this.bookEl.style.display = 'none';
+    this.markersEl.appendChild(this.bookEl);
+    this.bookEl.addEventListener('pointerenter', () => { this.scene.bookHovered = true; });
+    this.bookEl.addEventListener('pointerleave', () => { this.scene.bookHovered = false; });
+    this.scene.onBook = () => this.openRoadbook();
+    const cover = v => {
+      const S = v?.season;
+      const tier = S && v ? Math.min(99, Math.floor((v.points ?? 0) / 50) + 1) : null;
+      this.scene.setBook?.({ name: S?.name ?? '', colour: S?.colour ?? '#8a5cff', tier });
+      this.bookEl.style.setProperty('--sc', S?.colour ?? '#8a5cff');
+      this.bookEl.innerHTML = `<span class="bk-k">${esc(t('roadbook.garage.sub'))}${tier ? ` · T${tier}` : ''}</span><b>${esc(t('roadbook.title'))}</b>${S ? `<span class="bk-s">${esc(S.name)}</span>` : ''}<i aria-hidden="true"></i>`;
+      this.bookEl.setAttribute('aria-label', t('roadbook.garage.open'));
+      this.bookEl.title = t('roadbook.garage.tip');
+    };
+    cover(this.R.view); this.R.on(cover);
+    // (its page fetched while the garage is idle: it opens at once when the book's clicked)
+    setTimeout(() => { import('../ui/roadbook.js').catch(() => {}); }, 4000);
+  }
+  // the ROADBOOK (ui/roadbook.js), opened over the garage
+  openRoadbook() {
+    this.sounds?.click?.();
+    import('../ui/roadbook.js').then(m => { if (!m.roadbookOpen()) m.openRoadbook(); }).catch(err => console.error(err));
+    globalThis.dispatchEvent?.(new CustomEvent('kr:roadbook-opened', { detail: { from: 'garage' } }));
   }
   // (a fresh visit: the overview, nothing open; the marker labels setting stays)
   reset() {
@@ -1209,8 +1236,18 @@ export class GarageScreen {
     }
     for (const [name, el] of this.markerEls) if (!keep.has(name)) { el.remove(); this.markerEls.delete(name); }
   }
+  // (each frame: the ROADBOOK's label over the book, while the book's in sight and no panel or dialog is over it)
+  #placeBook() {
+    const el = this.bookEl;
+    if (!el) return;
+    const w = innerWidth, h = innerHeight, p = this.visible && !this.ui.dialog && !this.loading ? this.scene.bookOnScreen?.(w, h) : null, I = this.#insets(this.#scale());
+    const on = !!p?.visible && p.x > I.left + 70 && p.x < w - I.right - 70 && p.y > I.top + 50 && p.y < h - I.bottom - 30 && !this.scene.busy;
+    el.style.display = on ? '' : 'none';
+    if (on) el.style.transform = `translate(${(p.x).toFixed(1)}px, ${(p.y).toFixed(1)}px) translate(-50%, -100%)`;
+  }
   // (each frame: where the markers are on screen, and which to show)
   updateMarkers() {
+    this.#placeBook();
     if (!this.w || !this.markerEls.size) return;
     const area = this.ui.area, zoomedOut = this.scene.zoomedOut, w = innerWidth, h = innerHeight, view = this.ui.view;
     const byName = new Map(this.sockets().map(s => [s.name, s])), I = this.#insets(this.#scale());
@@ -1337,6 +1374,7 @@ export class GarageScreen {
     const failed = r => { if (r && !r.ok) { this.toast(this.#words(r.error ?? "That didn't work"), 'error', 'bad'); return true; } return !r; };
     switch (cmd) {
       case 'tab': return this.setTab(arg);
+      case 'roadbook': return this.openRoadbook();
       case 'area': return arg === 'systems' ? this.openSystems() : arg === 'all' ? this.openList() : this.setArea(arg);
       case 'marker': case 'open': case 'goto': return this.openSocket(arg);
       // (a slot's panel closed: back to the list it was picked from — its area's, or all of them)

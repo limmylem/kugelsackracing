@@ -169,7 +169,7 @@ export function createLaunch(s, ctx) {
   }
 
   addEventListener('kr:school', () => openSchool());
-  // the ROADBOOK's journal (ui/roadbook.js; docs/ROADBOOK.md): the dock's tile, kr.roadbook.show()
+  // the ROADBOOK (ui/roadbook.js; docs/ROADBOOK.md): the book in the garage opens it itself; this is kr.roadbook.show()
   addEventListener('kr:roadbook', () => { import('../ui/roadbook.js').then(m => m.roadbookOpen() ? m.closeRoadbook() : m.openRoadbook()).catch(e => console.error(e)); screen('roadbook'); });
   // (the Roadmap: what's being worked on, voted for; players' ideas — ui/roadmap.js)
   addEventListener('kr:roadmap', () => { import('../ui/roadmap.js').then(m => m.roadmapOpen() ? m.closeRoadmap() : m.openRoadmap()).catch(e => console.error(e)); screen('roadmap'); });

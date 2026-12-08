@@ -614,3 +614,16 @@
   .pc-medals .m { flex-direction: column; gap: 4px; }
 }
 @media (prefers-reduced-motion: reduce) { .pc.fresh, .pc-gauge.fresh .rev, .pc-gauge.fresh .needle, .pc-gauge.fresh .pc-lv { animation: none; } }
+
+/* the ROADBOOK's label over the book on its stand (garageUi #placeBook): a neon tag, a pointer down to the book */
+#garage-root .g-book { --sc: #8a5cff; position: absolute; left: 0; top: 0; z-index: 900; display: grid; justify-items: center; gap: 0; padding: 8px 16px 9px; margin-top: -14px; cursor: pointer;
+  border: 1px solid color-mix(in srgb, var(--sc) 70%, #fff); border-radius: 4px; background: linear-gradient(160deg, color-mix(in srgb, var(--sc) 45%, #0b0912), #0b0912 70%); color: #fff;
+  box-shadow: 0 0 18px color-mix(in srgb, var(--sc) 55%, transparent), inset 0 0 12px color-mix(in srgb, var(--sc) 30%, transparent); font: 600 11px 'Barlow Condensed', Barlow, sans-serif; text-transform: uppercase; letter-spacing: .16em; white-space: nowrap;
+  transition: box-shadow .15s, filter .15s; animation: gBookBob 2.4s ease-in-out infinite; }
+#garage-root .g-book b { font: italic 900 20px/1.05 Saira, 'Barlow Condensed', Impact, sans-serif; font-stretch: 125%; letter-spacing: .02em; text-shadow: 0 0 10px var(--sc); }
+#garage-root .g-book .bk-k { color: #ff5aa5; font-weight: 700; }
+#garage-root .g-book .bk-s { color: color-mix(in srgb, var(--sc) 55%, #fff); letter-spacing: .2em; }
+#garage-root .g-book i { position: absolute; left: 50%; bottom: -8px; width: 12px; height: 12px; margin-left: -6px; transform: rotate(45deg); background: #0b0912; border-right: 1px solid color-mix(in srgb, var(--sc) 70%, #fff); border-bottom: 1px solid color-mix(in srgb, var(--sc) 70%, #fff); }
+#garage-root .g-book:hover, #garage-root .g-book:focus-visible { filter: brightness(1.2); box-shadow: 0 0 30px var(--sc), inset 0 0 16px color-mix(in srgb, var(--sc) 45%, transparent); outline: none; }
+@keyframes gBookBob { 50% { margin-top: -20px; } }
+@media (prefers-reduced-motion: reduce) { #garage-root .g-book { animation: none; } }

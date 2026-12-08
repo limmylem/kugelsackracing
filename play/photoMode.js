@@ -148,8 +148,8 @@ export function createPhotoMode({ THREE, renderer, game, t = tr, clipSeconds = 8
     const a = b.dataset.a;
     if (a === 'close') return close();
     try {
-      if (a === 'save') { const blob = await capture(); download(blob, `ognistrada-${stamp()}.jpg`); say(t('photo.saved')); }
-      if (a === 'share') { const blob = await capture(); await share(blob); }
+      if (a === 'save') { const blob = await capture(); download(blob, `ognistrada-${stamp()}.jpg`); say(t('photo.saved')); void R?.photoSaved?.(); }
+      if (a === 'share') { const blob = await capture(); await share(blob); void R?.photoSaved?.(); }
       if (a === 'profile') { const small = await capture({ maxWidth: 960, maxBytes: 200_000 }); await game.api.post('/player/photos', { image: await dataUrl(small), place: game.place?.() ?? undefined }); say(t('photo.kept')); }
       if (a === 'clip') { if (!recording) await clip(); }
     } catch (err) { say(t('photo.failed', { why: err.message ?? String(err) })); }

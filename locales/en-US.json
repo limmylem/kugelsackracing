@@ -21,5 +21,6 @@
  "settings.weatherHelp": "The open world's weather changes every few minutes, the same for every player. Rain, snow and ice change how much grip your tires have.",
  "sound.tyres": "Tires and road",
  "tutorial.tyres.text": "Push a little harder in a bend until the tires start to squeal: that's the edge of their grip. Ease off as it gets louder. (With \"Show important sounds\" on, the tire outline fills up the same way.)",
- "tutorial.tyres.title": "Listen to the tires"
+ "tutorial.tyres.title": "Listen to the tires",
+ "roadbook.history.card": "Street license"
 }
