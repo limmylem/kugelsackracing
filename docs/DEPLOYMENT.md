@@ -2,8 +2,8 @@
 
 > **Now (since 2026-12-07): the game with no server.** OVHcloud terminated the VPS on 2026-11-09 and the PlanetScale
 > database was gone from 2026-11-08 (the nightly backups failed from then: "branch … does not exist"; the last good
-> one is R2 `ognistrada-backups/daily/2026-11-07.dump.gpg`, which R2 deletes about 2026-12-12 — the owner keeps a
-> downloaded copy). The owner's choice, 2026-12-07: **keep updating the game without a server for now**, and bring one
+> one is R2 `ognistrada-backups/daily/2026-11-07.dump.gpg`, which R2 deletes about 2026-12-12 — the owner downloaded
+> a copy on 2026-12-08 and keeps it). The owner's choice, 2026-12-07: **keep updating the game without a server for now**, and bring one
 > back when the game is nearly finished (the same plan, about US$10.50–11.50 a month, asked first).
 > - **How:** while the repository variable `SERVER` isn't `on`, `deploy.yml` uploads the files to R2 (step 1), builds
 >   the game with `tools/build-site.mjs --no-server` and publishes it to Pages (step 3), and checks it with

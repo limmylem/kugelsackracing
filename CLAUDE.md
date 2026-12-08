@@ -35,7 +35,8 @@
   PlanetScale database went on 2026-11-08. Deploys publish the game without a server (`tools/build-site.mjs
   --no-server`) until the repository variable `SERVER` is `on` (docs/DEPLOYMENT.md, the note at the top). When the
   owner is close to finishing the game, raise bringing the server back (same plan, ask first: it costs money), with
-  the owner's downloaded copy of the last backup (2026-11-07) to restore.
+  the owner's downloaded copy of the last backup (2026-11-07; downloaded 2026-12-08, the R2 copy goes about 2026-12-12)
+  to restore: ask the owner for it then.
 - **The repo is public:** never commit emails, tokens or secrets; they live in GitHub's secret settings only, and
   nobody should paste them into a chat.
 - **The two-network check** (deferred since Phase 7 Step 1) is part of Step 5's tests: two players on different
