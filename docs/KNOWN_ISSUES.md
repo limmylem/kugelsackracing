@@ -43,6 +43,34 @@ How quests, rewards and progression work: [PROGRESSION.md](PROGRESSION.md).
 - **Other players' damaged engines misfire**, from the crashes their cars send (the engine's condition lost), as an
   NPC's does; a leaking radiator steams and a loose panel flaps too (audio/remoteDamage.js), as yours do.
 
+## Weather (2026-12-08; physics/weather.js, play/weather.js, docs/WEATHER.md)
+
+- **In the default mode the temperature can swing from summer to snow in a minute and a half.** "Changing: every kind"
+  lets every kind come round whatever the season, so a 25 °C clear spell can be followed by snow. Realistic seasons are
+  one setting away (Settings → Weather → the city's real seasons).
+- **Quest and route medal times don't allow for the open world's weather.** A run in the rain or snow is harder than the
+  times were set for. Generated-track events with set rain do allow for it (data/quests.json medals.weather).
+- **No tyre spray or splashes yet**, and no snow tracks behind the wheels: the road changes colour, the cars throw nothing
+  up.
+- **Rolling resistance in water doesn't grow with speed**: it's a fixed amount for each mm of water, where real standing
+  water drags harder the faster you go. Aquaplaning covers the big effect at speed.
+- **Each player's road is worked out on their own computer.** The sky is the same for everyone at the same moment, and
+  the road starts from the same last hour, but a paused game, or one running slowly, can drift a little apart. This
+  matters only for multiplayer races once the server's back.
+
+## Nitro kits (2026-12-07; physics/nitro.js, data/parts/nitro)
+
+- **Two cars aren't steady flat out in a straight line, with or without nitro** (found testing the kits, 2026-12-08:
+  full throttle from a standstill on the test track, no steering): the **Apex V8** spins at about 95 km/h, and the
+  **Brute 500** wanders off line near 100 km/h. The others hold their line (the Vortex R drifts a little aside). Not
+  nitro's doing — the same without a kit — but worth a look at both cars' balance and stability control.
+  tests/unit/nitro.test.mjs judges the button against the same car with the kit fitted and the button not pressed.
+- **Nitro helps least on cars that already use all their grip** (the Kaze GT, Vortex R and Brute 500 from a
+  standstill): it's progressive, so it only adds what the driven tyres have room for, and on those it mostly waits for
+  third gear. The rating counts it the same way (garage/rating.js).
+- **The rating estimate's 0–100 is quicker than the physics'** for every car (the starter coupe 9.4 s against 11.9 s
+  driven): it was so before nitro; nitro's share of it follows the physics' within a few tenths.
+
 ## Police pursuits (docs/PURSUIT.md)
 
 - **The road data runs through fences.** In places OSM's roads pass through construction hoardings or closed lanes

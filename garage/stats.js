@@ -254,6 +254,13 @@ function statsOf(build, db) {
       record(path, { step: 'multiply', source: { ...partSource({ part: tyrePart, socket: seen.tyre.socket }), count: seen.tyre.count }, from, to, note: `${tyrePart.tyreSize.width} mm wide` });
     }
   }
+  // the tyres' compound and width (how they take to the weather: a slick in the wet, a wide tyre on standing water —
+  // physics/weather.js)
+  if (tyrePart?.tyreSize && spec.tyre) {
+    const source = { ...partSource({ part: tyrePart, socket: seen.tyre.socket }), count: seen.tyre.count };
+    record('tyre.compound', { step: 'set', source, from: spec.tyre.compound ?? '', to: spec.tyre.compound = tyrePart.tyreSize.compound ?? 'road', note: 'how it takes to the wet, snow and ice' });
+    record('tyre.width', { step: 'set', source, from: spec.tyre.width ?? 0, to: spec.tyre.width = tyrePart.tyreSize.width, note: `${tyrePart.tyreSize.width} mm wide` });
+  }
   // the tyres' own smoke colour (a tyre smoke part sets another: a modifier, below)
   if (tyrePart?.smokeColour) { spec.cosmetic.smoke = tyrePart.smokeColour; record('cosmetic.smoke', { step: 'set', source: { ...partSource({ part: tyrePart, socket: seen.tyre.socket }), count: seen.tyre.count }, from: '', to: tyrePart.smokeColour, note: 'the tyres\' smoke' }); }
   if (errors.length) return { spec: null, totals: null, breakdown, errors, fingerprint: fingerprint(build, db.owned) };

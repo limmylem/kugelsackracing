@@ -140,6 +140,7 @@ import { trackWorld } from '../track/build.js';
 import { trackMarkings } from '../track/render.js';
 import { dressMeshes, themeEnvironment, eventConditions } from '../track/renderDress.js';
 import { createRain, wetRoad } from '../track/weather.js';
+import { createWorldWeather, weatherIdle } from '../play/weather.js';
 import { startLights } from '../track/lights.js';
 // gameplay on generated tracks (Phase 5 Step 3): race venues, track events, the library, the trip there and back
 import { createTrackUi } from '../play/trackUi.js';
@@ -1100,6 +1101,7 @@ function disposeWorld(w) {
   try { w.quests?.dispose(); } catch { /* gone */ }
   try { w.questGame?.dispose(); } catch { /* gone */ }
   try { w.roadbook?.dispose(); } catch { /* gone */ }
+  try { w.weather?.dispose(); } catch { /* gone */ }
   try { w.sim.vehicle.world.free(); } catch { /* gone */ }
   // (the cars: their own way — their models are shared through the model cache; the ghost's materials are its own)
   const skip = new Set();
@@ -1322,6 +1324,9 @@ async function buildWorld(file) {
     w.finder = createQuestFinder({ w, game, content: w.content, regions: await bakedRegions(), notices: () => shared.prefs?.questNotices !== false });
     // the ROADBOOK while driving: where the car's been (to the server), the Expedition on screen (play/roadbook.js;
     // docs/ROADBOOK.md) — and kr.roadbook in the console for testing it
+    // the weather (play/weather.js; docs/WEATHER.md): changing every few minutes, the same for everyone — the road wet,
+    // flooded, white or icy under every car's tyres, the wind on them, the sky, the fog, rain and snow falling
+    try { w.weather = await createWorldWeather({ THREE, w, shared }); } catch (e) { console.warn(`No weather: ${e.message}`); }
     w.roadbook = (await import('../play/roadbook.js')).createRoadbookPlay({ THREE, w, carInstanceId: () => shared.session?.testDriving ? null : shared.session?.player?.profile?.currentCar ?? null,
       travel: async (lat, lon, heading) => MapV3.travelTo(w, { lat, lon, heading }),
       quests: () => w.quests, setHours: h => { shared.timeOverride = h; } });
@@ -1374,6 +1379,8 @@ function frame(w, now) {
   shared.trackUi?.frame(!!w.trackData && shared.trip?.state === 'track', !!w.quests?.active);
   // (a generated track's weather and floodlights)
   if (w.rain) w.rain.update(w.camera, seconds);
+  // (the open world's weather: play/weather.js)
+  if (w.weather) w.weather.frame(seconds); else weatherIdle();
   if (w.trackData) floodFrame(w);
   if ((w.finder || w.roadbook) && w.stream) { const p = v.body.translation(), [wx, wz] = w.stream.toWorld(p.x, p.z), [lat, lon] = w.stream.projection.toLatLon(wx, wz); w.finder?.frame(seconds, { lat, lon }, !!w.quests?.active); w.roadbook?.frame(seconds, { lat, lon }); }
   if (w.stream) w.sim.vehicle.surfaceAt = w.stream.surfaceAt;
@@ -1862,8 +1869,10 @@ const hoursNow = () => shared?.timeOverride ?? shared?.prefs?.timeOfDay ?? 13;
 function daylight(w, hours) {
   // (a dressed track: its theme's time of day and weather — track/renderDress.js themeEnvironment)
   if (w.theme) hours = w.theme.hours;
-  if (w.hours !== hours) {
-    w.hours = hours;
+  // (the open world's weather: its cloud, snow on the ground, lightning — play/weather.js)
+  const WL = !w.theme ? w.weather?.look ?? null : null;
+  if (w.hours !== hours || (WL && w.wxKey !== WL.key)) {
+    w.hours = hours; w.wxKey = WL?.key;
     const L = w.light = lightAt(hours);
     w.sunDir = new THREE.Vector3(...L.key.dir);
     const srgb = THREE.SRGBColorSpace;            // (lighting.js's colours are as they look on screen)
@@ -1883,13 +1892,27 @@ function daylight(w, hours) {
         w.sun.color.set(F.key); w.sun.intensity = F.keyIntensity; w.sunDir = new THREE.Vector3(0.25, 1, 0.15).normalize();
       }
     }
+    // (cloud: the sun dimmer, the sky toward grey — dark grey by night; snow on the ground: more light thrown up off it;
+    // a lightning flash: everything lit white for a moment)
+    let wxTheme = null;
+    if (WL) {
+      const day = 1 - L.night, grey = 0.85 * WL.cloud, dull = new THREE.Color('#9aa1a8').multiplyScalar(0.1 + 0.9 * day);
+      w.sun.intensity *= 1 - 0.8 * WL.cloud;
+      w.hemi.intensity *= 1 - 0.2 * WL.cloud;
+      w.scene.background.lerp(dull, grey); w.scene.fog.color.lerp(dull, grey);
+      if (WL.snowCover) { w.hemi.groundColor.lerp(new THREE.Color('#e8eef4'), 0.6 * WL.snowCover); w.hemi.intensity *= 1 + 0.25 * WL.snowCover; }
+      if (WL.flash) { w.hemi.intensity += 2.5 * WL.flash; w.hemi.color.lerp(new THREE.Color('#dfe6ff'), WL.flash); w.scene.background.lerp(new THREE.Color('#c9d2ea'), 0.6 * WL.flash); }
+      if (WL.cloud > 0.15) wxTheme = { grey, sunScale: 1 - 0.8 * WL.cloud };
+    }
     // the sky round the world (effects/look.js), and the haze the world's edge fades into: its horizon
-    w.skyLook = skyLookOf(L, { sky: w.scene.background, fog: w.scene.fog.color, sunColour: w.sun.color, sunDir: w.sunDir, theme: w.theme, floodlit: !!(w.theme?.floodlit && L.night > 0.3) });
+    w.skyLook = skyLookOf(L, { sky: w.scene.background, fog: w.scene.fog.color, sunColour: w.sun.color, sunDir: w.sunDir, theme: w.theme ?? wxTheme, floodlit: !!(w.theme?.floodlit && L.night > 0.3) });
     setSky(w.skyBall, w.skyLook);
     w.scene.fog.color.copy(w.skyLook.horizon); w.scene.background.copy(w.skyLook.horizon);
   }
   const lamps = w.carVis.headlights;
-  if (lamps) for (const l of lamps) l.intensity = w.light.night * 60;
+  // (and on in the gloom: thick cloud, fog, snow — play/weather.js)
+  const gloom = !w.theme && w.weather?.look ? Math.max(w.weather.look.fog, w.weather.look.cloud > 0.85 ? 0.6 : 0) : 0;
+  if (lamps) for (const l of lamps) l.intensity = Math.max(w.light.night, gloom) * 60;
   // (what the cars reflect: this world's sky — made again only when it's changed, and not with reflections off)
   if (w === active && shared.skyFor !== w.skyLook && shared.G.reflections === 'sky') setReflections('sky');
   carShadowsFrame(w);
@@ -1923,7 +1946,7 @@ function carShadowsFrame(w) {
 // (marksTime: the marks' clock, set — a crash replay's moment)
 function updateEffects(w, light, dt, marksTime = null) {
   w.fx.setViewer(w.camera.position.toArray());
-  w.fx.setWind(w.track.wind ?? null);
+  w.fx.setWind(w.weatherWind ?? w.track.wind ?? null);
   w.fx.update(dt);
   if (marksTime != null) w.fx.marks.time = marksTime;
   w.fxDraw.update(light, dt);

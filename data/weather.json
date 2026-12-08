@@ -1,0 +1,63 @@
+{
+  "_note": "The open world's weather (physics/weather.js; docs/WEATHER.md). It changes on its own every few minutes, the same for every player at the same moment (worked out from the clock, not sent by a server). kinds: each weather's sky (cloud 0–1, fog 0–1: how thick), what falls (rain in mm an hour, snow in cm an hour, at its strongest: each spell's own strength is between `strength` of that and all of it), the wind (m/s, its mean between the two; gust: how much stronger the gusts blow), the air's temperature in °C (in the 'every kind' mode: real seasons take the city's own), and where it goes next (next: the chances of the next kind; a kind not listed: none). modes: 'mixed' (the default: every kind comes round, snow and ice included), 'seasons' (the city's real climate for today's date and the hour you drive at) and 'clear' (always dry and fine). spell: how long a spell lasts, in minutes, and how long the change between two takes, in seconds. road: how the road follows the weather — water builds up in the rain (to fill × the rain's mm an hour ^ power: about 0.1 mm in a drizzle, 1 mm in rain, 3 mm in a storm) and drains and dries after (faster in the sun, warmth and wind); snow settles below freezing and melts above; water left on the road freezes to ice. puddles: the water's depth varies along the road (patches: deeper in some, a car's wheels can each be in a different one). grip (what the tyres keep, × the dry grip): wet (on each surface, at full wetness: a film of water as deep as wetMm), damp at its thinnest; the wet road's grip falls further with speed (speedLoss at speedRef m/s); snow and ice; how each tyre compound takes to the wet, snow and ice (compounds: 1 as a road tyre does; for wet, the share of the wet's loss it suffers); cold tyres (a performance compound below warmBelow °C loses coldLoss a degree, at most coldMax). aquaplaning: a tyre riding up on standing water deeper than fromMm loses up to `loss` of its grip from onsetSpeed m/s (at refMm of water, a road tyre refWidth mm wide; deeper water, a wider tyre or a smooth compound sooner: compounds' aquaplane, a share of the speed) to fullAt × that. rolling: the extra rolling resistance of water (per mm) and snow (per cm). The numbers are from published tyre-road friction measurements (dry asphalt about 0.9–1.0, wet 0.5–0.7, packed snow 0.2–0.3, ice 0.05–0.15) and tyre makers' aquaplaning figures (about 80–95 km/h in 2–3 mm of water on a good road tyre).",
+  "spell": { "minMinutes": 7, "maxMinutes": 16, "blendSeconds": 90 },
+  "modes": ["mixed", "seasons", "clear"],
+  "kinds": {
+    "clear":    { "name": "Clear", "icon": "☀", "cloud": 0.05, "fog": 0, "wind": [1, 4], "gust": 0.3, "temp": [16, 31], "weight": 20, "next": { "clear": 1, "cloudy": 3, "windy": 2, "fog": 2, "frost": 2 } },
+    "cloudy":   { "name": "Cloudy", "icon": "⛅", "cloud": 0.5, "fog": 0.05, "wind": [2, 6], "gust": 0.35, "temp": [12, 26], "weight": 12, "next": { "clear": 2, "overcast": 3, "drizzle": 1, "windy": 1, "storm": 1 } },
+    "overcast": { "name": "Overcast", "icon": "☁", "cloud": 0.9, "fog": 0.15, "wind": [2, 7], "gust": 0.35, "temp": [7, 20], "weight": 9, "next": { "cloudy": 1, "drizzle": 2, "rain": 2, "fog": 1, "snow": 2 } },
+    "drizzle":  { "name": "Drizzle", "icon": "🌦", "cloud": 0.9, "fog": 0.25, "rain": 1.2, "wind": [2, 6], "gust": 0.35, "temp": [6, 18], "weight": 8, "next": { "overcast": 1, "rain": 3, "cloudy": 1, "fog": 1 } },
+    "rain":     { "name": "Rain", "icon": "🌧", "cloud": 1, "fog": 0.4, "rain": 7, "wind": [3, 9], "gust": 0.45, "temp": [6, 20], "weight": 10, "next": { "drizzle": 2, "storm": 3, "overcast": 2, "snow": 1 } },
+    "storm":    { "name": "Thunderstorm", "icon": "⛈", "cloud": 1, "fog": 0.55, "rain": 32, "wind": [8, 17], "gust": 0.6, "temp": [12, 27], "lightning": true, "weight": 6, "next": { "rain": 4, "windy": 1, "drizzle": 1 } },
+    "fog":      { "name": "Fog", "icon": "🌫", "cloud": 0.7, "fog": 1, "wind": [0, 2], "gust": 0.2, "temp": [2, 13], "weight": 8, "next": { "cloudy": 2, "overcast": 2, "clear": 1, "frost": 1, "drizzle": 1 } },
+    "windy":    { "name": "Windy", "icon": "🌬", "cloud": 0.35, "fog": 0, "wind": [9, 16], "gust": 0.55, "temp": [10, 24], "weight": 7, "next": { "clear": 1, "cloudy": 1, "storm": 2, "rain": 2 } },
+    "snow":     { "name": "Snow", "icon": "🌨", "cloud": 1, "fog": 0.5, "snow": 2.5, "wind": [1, 6], "gust": 0.35, "temp": [-5, 0], "weight": 9, "next": { "snow": 1, "blizzard": 2, "overcast": 2, "frost": 2 } },
+    "blizzard": { "name": "Blizzard", "icon": "❄", "cloud": 1, "fog": 0.85, "snow": 7, "wind": [11, 19], "gust": 0.6, "temp": [-12, -4], "weight": 5, "next": { "snow": 3, "frost": 1 } },
+    "frost":    { "name": "Black ice", "icon": "🧊", "cloud": 0.2, "fog": 0.2, "wind": [0, 3], "gust": 0.2, "temp": [-6, -1], "ice": 0.45, "weight": 6, "next": { "clear": 3, "fog": 2, "cloudy": 1, "snow": 2 } }
+  },
+  "climates": {
+    "_note": "'seasons' mode: each city's weather by the season (summer and winter: in between, a mix by the date; the south's summer is January), its temperatures (a summer's and a winter's day's high: the night some degrees cooler — swing — and a hill colder: 6.5 °C a km up) and which kinds come how often. A kind too warm for snow there turns to rain (and ice to a cold clear day).",
+    "adelaide": { "lat": -34.9, "summer": { "high": 29, "weights": { "clear": 46, "cloudy": 18, "windy": 9, "overcast": 6, "drizzle": 5, "rain": 6, "storm": 7, "fog": 3 } }, "winter": { "high": 15, "weights": { "clear": 18, "cloudy": 20, "overcast": 16, "drizzle": 14, "rain": 16, "storm": 3, "fog": 8, "windy": 6, "frost": 4, "snow": 1 } }, "swing": 10 },
+    "sf":       { "lat": 37.8, "summer": { "high": 21, "weights": { "fog": 32, "cloudy": 22, "clear": 30, "windy": 12, "overcast": 6 } }, "winter": { "high": 14, "weights": { "rain": 22, "drizzle": 14, "overcast": 18, "cloudy": 16, "clear": 22, "storm": 4, "fog": 8 } }, "swing": 6 },
+    "monaco":   { "lat": 43.7, "summer": { "high": 27, "weights": { "clear": 62, "cloudy": 16, "storm": 7, "windy": 8, "rain": 4 } }, "winter": { "high": 13, "weights": { "clear": 32, "cloudy": 20, "overcast": 14, "rain": 18, "drizzle": 8, "windy": 8 } }, "swing": 6 },
+    "tokyo":    { "lat": 35.66, "summer": { "high": 31, "weights": { "cloudy": 24, "rain": 22, "clear": 22, "storm": 14, "drizzle": 10, "overcast": 8 } }, "winter": { "high": 10, "weights": { "clear": 50, "cloudy": 20, "overcast": 10, "rain": 8, "snow": 4, "windy": 8 } }, "swing": 7 },
+    "stelvio":  { "lat": 46.53, "summer": { "high": 14, "weights": { "clear": 32, "cloudy": 24, "storm": 14, "rain": 12, "fog": 10, "snow": 4, "overcast": 6 } }, "winter": { "high": -4, "weights": { "snow": 30, "blizzard": 12, "frost": 18, "clear": 22, "overcast": 12, "fog": 6 } }, "swing": 8 },
+    "munich":   { "lat": 48.23, "summer": { "high": 25, "weights": { "clear": 32, "cloudy": 26, "storm": 12, "rain": 14, "overcast": 10, "drizzle": 6 } }, "winter": { "high": 3, "weights": { "overcast": 24, "snow": 16, "fog": 16, "frost": 14, "cloudy": 14, "clear": 10, "rain": 6 } }, "swing": 8 },
+    "mk":       { "lat": 52.04, "summer": { "high": 22, "weights": { "cloudy": 30, "clear": 24, "drizzle": 14, "rain": 14, "overcast": 12, "windy": 6 } }, "winter": { "high": 7, "weights": { "overcast": 28, "drizzle": 18, "rain": 18, "fog": 12, "frost": 10, "cloudy": 8, "snow": 4, "windy": 6 } }, "swing": 6 },
+    "default":  { "lat": 40, "summer": { "high": 25, "weights": { "clear": 40, "cloudy": 22, "rain": 12, "storm": 8, "overcast": 10, "windy": 8 } }, "winter": { "high": 8, "weights": { "overcast": 24, "rain": 18, "cloudy": 18, "clear": 16, "fog": 10, "frost": 8, "snow": 6 } }, "swing": 8 }
+  },
+  "road": {
+    "water": { "fill": 0.172, "power": 0.82, "maxMm": 4, "riseMinutes": 2.5, "drainMinutes": 3.5, "dryMmPerHour": 0.35, "dryPerDegree": 0.03, "dryPerWind": 0.06, "drySun": 0.5 },
+    "snow": { "maxCm": 14, "settleBelow": 0.5, "meltCmPerHourPerDegree": 0.5, "meltSun": 1 },
+    "ice": { "freezeBelow": 0, "freezeMinutes": 6, "thawAbove": 0.5, "thawMinutes": 5 }
+  },
+  "puddles": { "cell": 7, "min": 0.35, "max": 2.4, "iceCell": 9 },
+  "grip": {
+    "_note": "× the dry road's grip.",
+    "wetMm": 0.5,
+    "damp": 0.9,
+    "wet": { "tarmac": 0.72, "asphalt": 0.72, "concrete": 0.75, "defaultRoad": 0.72, "footpath": 0.74, "carpark": 0.74, "cobbles": 0.58, "kerb": 0.6, "sausage": 0.55, "gravel": 0.93, "dirt": 0.68, "grass": 0.55, "verge": 0.58, "sand": 1.04, "paved": 0.72 },
+    "speedLoss": 0.14,
+    "speedRef": 40,
+    "snow": 0.3,
+    "snowOffroad": 0.33,
+    "ice": 0.11,
+    "warmBelow": 10,
+    "coldLoss": 0.009,
+    "coldMax": 0.12,
+    "compounds": {
+      "road":         { "wet": 1,    "snow": 1,    "ice": 1,   "aquaplane": 1,    "cold": 0.3 },
+      "touring":      { "wet": 0.85, "snow": 1.1,  "ice": 1.05, "aquaplane": 1.05, "cold": 0.2 },
+      "sport":        { "wet": 1.05, "snow": 0.85, "ice": 0.9, "aquaplane": 0.97, "cold": 0.8 },
+      "all_terrain":  { "wet": 1.05, "snow": 1.4,  "ice": 1.1, "aquaplane": 1.05, "cold": 0 },
+      "mud_terrain":  { "wet": 1.15, "snow": 1.45, "ice": 1,   "aquaplane": 1.12, "cold": 0 },
+      "rally_gravel": { "wet": 0.95, "snow": 1.35, "ice": 1.05, "aquaplane": 1.08, "cold": 0.2 },
+      "drift":        { "wet": 1.25, "snow": 0.8,  "ice": 0.9, "aquaplane": 0.92, "cold": 0.8 },
+      "semi_slick":   { "wet": 1.55, "snow": 0.65, "ice": 0.85, "aquaplane": 0.8, "cold": 1 },
+      "drag_radial":  { "wet": 1.6,  "snow": 0.6,  "ice": 0.8, "aquaplane": 0.75, "cold": 1 },
+      "track_slick":  { "wet": 2.2,  "snow": 0.5,  "ice": 0.8, "aquaplane": 0.68, "cold": 1 }
+    }
+  },
+  "aquaplaning": { "fromMm": 0.6, "refMm": 2.5, "depthPower": 0.25, "onsetSpeed": 23, "refWidth": 205, "widthPower": 0.25, "fullAt": 1.3, "loss": 0.85 },
+  "rolling": { "perMmWater": 0.004, "perCmSnow": 0.006 }
+}

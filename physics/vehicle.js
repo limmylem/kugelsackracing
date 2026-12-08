@@ -127,6 +127,7 @@ export class Vehicle {
     this.altitudeBase = 0;
     this.wind = spec.aero.wind ? [...spec.aero.wind] : [0, 0, 0];
     this.gripScale = 1;                       // (the weather's share of every surface's grip: 1 dry; sim.setGrip)
+    this.weatherAt = null;                    // (the open world's weather, tyre by tyre: sim.setWeather — physics/weather.js)
     this.slipstream = { drag: 0, downforce: 0, amount: 0 };
     this.brakes = new Brakes(spec, this.wheels, this.peak.x);
     // mechanical damage (spec.damage): each wheel's toe, grip, radius…, the engine's heat, the clutch's
@@ -350,7 +351,10 @@ export class Vehicle {
     this.brake = brake;
     this.steer = ctl.road;                                     // front wheel angle (rad)
     // --- Nitro (physics/nitro.js): the button held, more torque while the bottle lasts — on top of how it breathes ---
-    { const D = this.drivetrain; D.breath *= this.nitro.step(dt, { want: !!input.nitro && !this.immobilized, throttle, gear: D.gear, rpm: D.rpm, shifting: D.shifting, slipping: this.tcActive }); }
+    //     (only as much as the driven tyres have grip to spare for; off at once when they spin, the back steps out or
+    //     traction or stability control step in — they're a step late for a shot this big: the twin kit spun the Kaze GT)
+    { const D = this.drivetrain, grip = Math.max(0, ...(D.driven ?? []).filter(w => w.grounded).map(w => w.gripUsed ?? 0));
+      D.breath *= this.nitro.step(dt, { want: !!input.nitro && !this.immobilized, throttle, gear: D.gear, rpm: D.rpm, shifting: D.shifting, slipping: this.tcActive || this.escActive || sliding > 0 || grip >= 0.97, grip }); }
 
     // --- Water (physics/boat.js): this.water.level set by the world when there's water under the car; floats keep it
     //     up, an outboard pushes it, the steering turns it ---
@@ -406,9 +410,13 @@ export class Vehicle {
       // (the surface's grip, times how this tyre takes to it: a gravel tyre bites on gravel, a slick doesn't; times the
       // weather's — a wet road: sim.setGrip)
       const onIt = surface && Ty.surfaceGrip?.[surface.name];
+      // (the open world's weather where this tyre is: water, puddles deep enough to aquaplane in, snow, ice — sim.setWeather;
+      // physics/weather.js)
+      const wx = this.weatherAt ? this.weatherAt(contact[0], contact[2], surface?.name ?? 'tarmac', speed, Ty.compound ?? 'road', Ty.width ?? 205) : null;
       Object.assign(w, {
         grounded: true, length: len, compression, compressionSpeed, over, load, spring: load,
-        contact, normal, surface, grip: (onIt ? (surface.grip ?? 1) * onIt : surface?.grip ?? 1) * this.gripScale,
+        contact, normal, surface, grip: (onIt ? (surface.grip ?? 1) * onIt : surface?.grip ?? 1) * this.gripScale * (wx?.grip ?? 1),
+        weatherRoll: wx?.rolling ?? 0, aquaplane: wx?.aquaplane ?? 0, onIce: wx?.ice ?? 0, waterMm: wx?.depth ?? 0,
       });
       // a wheel heavier (or lighter) than the suspension was set up with: that much of the car's weight
       // goes straight onto its tyre instead of through the body
@@ -484,7 +492,7 @@ export class Vehicle {
       w.lateralGrip = (w.front ? 1 : rearGrip) * (camber?.[w.name]?.lat ?? 1);
       w.longGrip = camber?.[w.name]?.long ?? 1;
       w.holdT = Math.max(input.handbrake && !w.front ? Br.handbrake.torque : 0, this.held ? Br.autoHold.torque : 0);
-      w.dragT = ((w.surface?.rollingResistance ?? Ty.rollingResistance) + w.rollExtra) * w.load * w.radius; // rolling resistance, in proportion to load (more on a soft tyre)
+      w.dragT = ((w.surface?.rollingResistance ?? Ty.rollingResistance) + w.rollExtra + (w.weatherRoll ?? 0)) * w.load * w.radius; // rolling resistance, in proportion to load (more on a soft tyre)
       w.fxSum = 0;
       w.fySum = 0;
       if (!w.grounded) continue;

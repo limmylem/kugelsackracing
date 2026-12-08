@@ -170,8 +170,8 @@
       },
       "stats": {
         "area": { "label": "wing area", "unit": "m²", "formula": "span * chord * elements^0.8", "range": [0.1, 0.9], "digits": 3 },
-        "downforce": { "label": "downforce (lift coefficient)", "formula": "area * style.lift * (0.7 + riser) * lerp(1, shape.profile.lift * shape.plates.lift * (1 + shape.gurney * 10) * iff(shape.angle <= 8, 0.45 + 0.55 * shape.angle / 8, 1 + 0.5 * (shape.angle - 8) / 8), style.wing)", "range": [0.04, 0.6], "digits": 3 },
-        "drag": { "label": "drag coefficient", "formula": "downforce * style.drag * lerp(1, shape.profile.drag, style.wing) + 0.004 + style.wing * (shape.plates.drag + shape.gurney * 0.2)", "range": [0.004, 0.06], "digits": 4 },
+        "downforce": { "label": "downforce (lift coefficient)", "formula": "min(0.6, area * style.lift * (0.7 + riser) * lerp(1, shape.profile.lift * shape.plates.lift * (1 + shape.gurney * 10) * iff(shape.angle <= 8, 0.45 + 0.55 * shape.angle / 8, 1 + 0.5 * (shape.angle - 8) / 8), style.wing))", "_note": "(at most 0.6, the most any wing may make: a steeper angle or a bigger gurney flap past that adds nothing more, as a real wing near its stall; the strongest made, the Strad Wings, is 0.56)", "range": [0.04, 0.6], "digits": 3 },
+        "drag": { "label": "drag coefficient", "formula": "min(0.06, downforce * style.drag * lerp(1, shape.profile.drag, style.wing) + 0.004 + style.wing * (shape.plates.drag + shape.gurney * 0.2))", "_note": "(at most 0.06, the most any wing may have, as downforce is capped)", "range": [0.004, 0.06], "digits": 4 },
         "mass": { "label": "mass", "unit": "kg", "formula": "finish.mass * (area * 9 + 0.8 + riser * 4)", "range": [1, 20], "digits": 1 }
       },
       "economy": "measured",

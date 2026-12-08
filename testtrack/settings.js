@@ -39,6 +39,7 @@ export function defaultSettings(spec) {
     // first launch's benchmark picks a preset (perf/autodetect.js); the effects' quality and tracks' detail are in it
     graphics: null,
     timeOfDay: 13,              // the test worlds' time of day (hours)
+    weather: 'mixed',           // the open world's weather: 'mixed' (every kind comes round), 'seasons' (the city's own climate today), 'clear' (play/weather.js)
     // the quests' colours and route guides (play/palette.js), the HUDs' size, the first-time hints
     palette: 'standard',        // standard / colourblind / tritanopia / highContrast
     guides: 'normal',           // normal / bold
@@ -179,7 +180,8 @@ export function createSettingsPanel(settings, spec, input, onChange, { onRehint 
         ${check('data-bool="handbrakeClutch"', s.handbrakeClutch, t('settings.handbrakeClutch'), t('settings.handbrakeClutchHelp'))}
         <h3>${t('settings.aero')}</h3>
         ${range('data-num="altitude"', t('settings.altitude'), 0, 4000, 100, s.altitude, `${i18n.number(s.altitude)} m`)}
-        ${range('data-num="timeOfDay"', t('settings.timeOfDay'), 0, 24, 0.25, s.timeOfDay ?? 13, clockText(s.timeOfDay ?? 13))}`;
+        ${range('data-num="timeOfDay"', t('settings.timeOfDay'), 0, 24, 0.25, s.timeOfDay ?? 13, clockText(s.timeOfDay ?? 13))}
+        ${select('data-str="weather"', t('settings.weather'), ['mixed', 'seasons', 'clear'].map(v => opt(v, s.weather ?? 'mixed', t(`settings.weatherModes.${v}`))).join(''), t('settings.weatherHelp'))}`;
     },
     controls() {
       const s = S(), I = s.input, pads = input.pads();

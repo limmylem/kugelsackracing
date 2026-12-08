@@ -77,7 +77,8 @@ export function createSimulation(RAPIER, { settings, spec, sockets, track }) {
   let collisions = 'full';
   // (a generated track: every car with continuous collision detection — its barriers never passed through)
   let gripScale = 1;                       // (the weather's: every car's tyres on every surface — setGrip)
-  const setupCar = v => { v.gripScale = gripScale; if (track.generated) v.body.enableCcd(true); v.sensor = new ImpactSensor(v, settings.impacts); v.parts = new LooseParts(v, RAPIER, debris, debrisRules); v.surfaceAt = surfaces; v.altitudeBase = (track.altitude ?? 0) + altitudeOffset; if (track.wind) v.worldWind = [...track.wind]; v.wind = v.worldWind ?? v.wind; v.collider.setCollisionGroups(collisionGroups(collisions)); return v; };
+  let weatherAt = null;                   // (the open world's weather, tyre by tyre — setWeather)
+  const setupCar = v => { v.gripScale = gripScale; v.weatherAt = weatherAt; if (track.generated) v.body.enableCcd(true); v.sensor = new ImpactSensor(v, settings.impacts); v.parts = new LooseParts(v, RAPIER, debris, debrisRules); v.surfaceAt = surfaces; v.altitudeBase = (track.altitude ?? 0) + altitudeOffset; if (track.wind) v.worldWind = [...track.wind]; v.wind = v.worldWind ?? v.wind; v.collider.setCollisionGroups(collisionGroups(collisions)); return v; };
   let vehicle = setupCar(new Vehicle(RAPIER, world, spec, sockets, spawn));
   vehicle.id = 0;                                        // (yours: 0; others' are their ids)
   // Other cars (AI test cars now; traffic / multiplayer later): { id, vehicle, driver(vehicle, dt) → input }
@@ -254,6 +255,14 @@ export function createSimulation(RAPIER, { settings, spec, sockets, track }) {
       for (const v of [vehicle, ...cars.map(c => c.vehicle)]) v.gripScale = gripScale;
     },
     get gripScale() { return gripScale; },
+    // The open world's weather (physics/weather.js): (x, z, surface, speed, compound, width) → { grip, rolling, … } for
+    // every car's every tyre (null: none); `typical` — the grip a driver can count on, on the whole (the NPCs' plans)
+    setWeather(fn = null, typical = 1) {
+      weatherAt = typeof fn === 'function' ? fn : null;
+      api.weatherGrip = weatherAt ? typical : 1;
+      for (const v of [vehicle, ...cars.map(c => c.vehicle)]) v.weatherAt = weatherAt;
+    },
+    weatherGrip: 1,
     // Put just the car somewhere else (e.g. back on the road): { position, headingDeg }
     resetCar(at) {
       vehicle.reset(at);

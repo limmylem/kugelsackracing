@@ -17,6 +17,7 @@
 import { quat } from './remote.js';
 
 const LONG_FRAME_S = 0.05;
+const WARM_UP = 3;              // (frames at the start of a watch not judged for snaps: see frame())
 
 export function createSmoothness({ snapCm = 10 } = {}) {
   let prev = null, longFrames = 0, frames = 0, snaps = 0, worstJump = 0, worstTurn = 0, extrap = 0, corrMax = 0, clock = 0;
@@ -52,7 +53,9 @@ export function createSmoothness({ snapCm = 10 } = {}) {
         const travel = Math.hypot(...vAt) * st * 100;
         const turnExp = quat.spin(prev.rot, prev.ang, st), turn = quat.angle(quat.mul(pose.rot, quat.conj(turnExp))) * 180 / Math.PI;
         worstJump = Math.max(worstJump, jump); worstTurn = Math.max(worstTurn, turn);
-        if (jump > Math.max(snapCm, 0.1 * travel) || turn > 1.5) { snaps++; chain = []; if (notes.length < 8) notes.push({ frame: frames, jumpCm: +jump.toFixed(1), travelCm: +travel.toFixed(1), turnDeg: +turn.toFixed(2), dtMs: +(dt * 1000).toFixed(1), shownMs: +(st * 1000).toFixed(1), accMs2: +Math.hypot(...acc).toFixed(1), extrapolating: !!pose.extrapolating, correctionCm: +(pose.correctionCm ?? 0).toFixed(1), shownAt: pose.shownAt, prevShownAt: prev.shownAt, seg: pose.seg, prevSeg: prev.seg }); }
+        // (not in the first frames of a watch: with no history yet the expected place comes from the pose's own velocity,
+        // which lags a car just pulling away — a "jump" there is the measure starting, not the car: 2026-12-08)
+        if (frames > WARM_UP && (jump > Math.max(snapCm, 0.1 * travel) || turn > 1.5)) { snaps++; chain = []; if (notes.length < 8) notes.push({ frame: frames, jumpCm: +jump.toFixed(1), travelCm: +travel.toFixed(1), turnDeg: +turn.toFixed(2), dtMs: +(dt * 1000).toFixed(1), shownMs: +(st * 1000).toFixed(1), accMs2: +Math.hypot(...acc).toFixed(1), extrapolating: !!pose.extrapolating, correctionCm: +(pose.correctionCm ?? 0).toFixed(1), shownAt: pose.shownAt, prevShownAt: prev.shownAt, seg: pose.seg, prevSeg: prev.seg }); }
       }
       else if (pose.teleported) chain = [];
       chain.push({ pos: pose.pos, t }); if (chain.length > 3) chain.shift();

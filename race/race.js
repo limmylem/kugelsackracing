@@ -52,7 +52,7 @@ export function assignDeep(target, source) {
 export function createRace({ sim, frame, course, quest, qcfg, cfg, db, sessionRules, playerSession, npcs, seed = 1, collisions = 'full', rubberBand = false, isVisible = null, playerName = 'You' }) {
   const L = course.length, loop = course.loop;
   // (a wet road: the NPCs plan their speeds on the grip the weather leaves — physics/sim.js setGrip)
-  const wet = sim.gripScale ?? 1;
+  const wet = (sim.gripScale ?? 1) * (sim.weatherGrip ?? 1);
   // (a finished NPC's cool-down lap: its speeds at 60%)
   const COOL_DOWN = { corner: -0.64, braking: 0 }, RUN_OUT = 80;
   // (the racing line fitted to the world's kerbs and walls, now they're loaded)

@@ -2,6 +2,7 @@
 // what the Step 6 tests measure, worked out from the physics spec in a few milliseconds (no physics
 // engine), so it can be redone whenever the build changes:
 //  - acceleration: 0–100 km/h, a one-dimensional run through the gears: the engine's torque curve
+//    (and a nitro kit's boost, as physics/nitro.js gives it: as much as the tyres have grip to spare for, until the bottle's empty)
 //    through the gearing, as much as the driven tyres can put down (their grip on the load they carry,
 //    with weight shifting back as the car accelerates), less drag and rolling resistance, with the
 //    engine and wheels to spin up and a pause at each shift
@@ -57,18 +58,25 @@ export function estimate(spec, geometry, topSpeed) {
   const muX = T.longitudinal.D, rolling = T.rollingResistance * m * G;
   const wheelInertia = 4 * W.inertia, engineInertia = E.inertia;
   let v = 0.5, t = 0, gear = 1;
+  // (a nitro kit: its boost on the engine's torque while the bottle lasts — held back when the tyres would spin, as the
+  // physics holds it back while traction control cuts in)
+  const N = spec.nitro, nosPower = N?.capacity > 0 ? N.power ?? 0 : 0;
+  let nosLeft = nosPower > 0 ? N.capacity : 0;
   const dt = 0.01, shift = GB.shiftTime ?? 0.2, upAt = Math.min(E.redlineRpm, GB.auto?.upFull ?? E.redlineRpm) - 100;
   while (v < 100 / 3.6 && t < 60) {
     const total = GB.ratios[gear - 1] * GB.finalDrive;
     let rev = rpm(v / r * total);
     if (rev > upAt && gear < GB.ratios.length) { gear++; t += shift; continue; }
     rev = Math.max(rev, 3000);                              // (launch: the clutch slips the engine up to its torque)
-    const drive = engineTorque(E, rev, 1) * total * eff / r;
-    const a0 = drive / m;
+    const plain = engineTorque(E, rev, 1) * total * eff / r;
     // the driven axle's load, with weight shifting back as it accelerates
-    const transfer = m * a0 * geo.comHeight / geo.wheelbase;
-    const load = driven === 'all' ? m * G : driven === 'rear' ? rearShare * m * G + transfer : frontShare * m * G - transfer;
-    const traction = muX * 0.95 * Math.max(0, load);
+    const loadAt = a => { const transfer = m * a * geo.comHeight / geo.wheelbase; return driven === 'all' ? m * G : driven === 'rear' ? rearShare * m * G + transfer : frontShare * m * G - transfer; };
+    const tractionAt = a => muX * 0.95 * Math.max(0, loadAt(a));
+    // (progressive, as physics/nitro.js: only as much as keeps the tyres' grip in use near its gripAim, 85%)
+    const room = 0.85 * tractionAt(plain / m), nos = nosLeft > 0 && plain < room;
+    const drive = nos ? Math.min(plain * (1 + nosPower), room) : plain;
+    if (nos) nosLeft -= dt;
+    const traction = tractionAt(drive / m);
     const force = Math.min(drive, traction) - drag(v, partDrag) - rolling;
     const massEff = m + (wheelInertia + engineInertia * total * total) / (r * r);
     v += force / massEff * dt; t += dt;

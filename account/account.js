@@ -72,6 +72,9 @@ const birthField = () => field('Date of birth', { type: 'date', required: true, 
 let cfg = { social: [], termsVersion: '', privacyVersion: '', minAge: 13 }, me = null;
 
 async function start() {
+  // (a game with no server for now — tools/build-site.mjs --no-server: no accounts to sign in to; the game keeps progress on
+  // this device)
+  if (globalThis.KR_SITE?.server === false) { say('Accounts aren\'t open yet: sign-in and online play come later. You can play now, and your progress is kept on this device.'); show(); return; }
   try { cfg = await api.get('/client-config'); } catch (e) { say(`The game's server can't be reached (${e.message}). Free roam still works: go back to the game.`); show(); return; }
   try { me = (await api.get('/me')).user; } catch (e) { if (e.code !== 'UNAUTHENTICATED' && e.code !== 'BANNED') throw e; if (e.code === 'BANNED') say(e.message); }
   if (q.get('error')) say(`That didn't work: ${q.get('error').replace(/_/g, ' ').toLowerCase()}.`);

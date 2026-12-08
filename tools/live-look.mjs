@@ -105,10 +105,11 @@ for (const [name, url, wait] of [['the account page', `${GAME}/account/`, 15000]
       await page.keyboard.press('Escape');
       void page.evaluate(async () => (await import('/testtrack/test-scene.js')).enter('scenes/map_v3.json?region=adelaide')).catch(e => console.log(`  enter: ${e.message.split('\n')[0]}`));
     }
+    // (which region by the map it loaded: the world's file is scenes/map_v3.json for every region since Map v5 — 2026-12-08)
     let there = null;
     while (!there && Date.now() - t0 < 90000) {
       await page.waitForTimeout(1000);
-      there = await Promise.race([new Promise(r => setTimeout(() => r(null), 10000)), page.evaluate(async () => { const w = (await import('/testtrack/test-scene.js')).debug.active; return w?.file?.includes('adelaide') && w.stream && !w.held && !w.spawning ? { label: document.getElementById('map3Label')?.textContent, where: document.getElementById('map3Where')?.innerText?.replace(/\n/g, ' · '), y: +w.sim.vehicle.body.translation().y.toFixed(1) } : null; }).catch(() => null)]);
+      there = await Promise.race([new Promise(r => setTimeout(() => r(null), 10000)), page.evaluate(async () => { const w = (await import('/testtrack/test-scene.js')).debug.active; return (w?.track?.mapV3?.manifest ?? w?.file ?? '').includes('adelaide') && w.stream && !w.held && !w.spawning ? { label: document.getElementById('map3Label')?.textContent, where: document.getElementById('map3Where')?.innerText?.replace(/\n/g, ' · '), y: +w.sim.vehicle.body.translation().y.toFixed(1) } : null; }).catch(() => null)]);
     }
     console.log(`  Adelaide: ${there ? `drivable after ${((Date.now() - t0) / 1000).toFixed(1)} s · ${there.where} · height ${there.y} m · ${there.label}` : 'not reached in 90 s'} · ${tilesSeen.ok} of its files fetched, ${tilesSeen.failed} failed`);
     await page.screenshot({ path: 'live-adelaide.png', timeout: 20000 }).catch(e => console.log(`  screenshot: ${e.message.split('\n')[0]}`));
@@ -118,7 +119,7 @@ for (const [name, url, wait] of [['the account page', `${GAME}/account/`, 15000]
     let up = null;
     while (!up && Date.now() - t1 < 90000) {
       await page.waitForTimeout(1000);
-      up = await Promise.race([new Promise(r => setTimeout(() => r(null), 10000)), page.evaluate(async () => { const w = (await import('/testtrack/test-scene.js')).debug.active; return w?.file?.includes('stelvio') && w.stream && !w.spawning ? { y: +w.sim.vehicle.body.translation().y.toFixed(1) } : null; }).catch(() => null)]);
+      up = await Promise.race([new Promise(r => setTimeout(() => r(null), 10000)), page.evaluate(async () => { const w = (await import('/testtrack/test-scene.js')).debug.active; return (w?.track?.mapV3?.manifest ?? w?.file ?? '').includes('stelvio') && w.stream && !w.spawning ? { y: +w.sim.vehicle.body.translation().y.toFixed(1) } : null; }).catch(() => null)]);
     }
     console.log(`  Stelvio: ${up ? `drivable after ${((Date.now() - t1) / 1000).toFixed(1)} s · height ${up.y} m` : 'NOT drivable in 90 s (the car not put down)'}`);
   }

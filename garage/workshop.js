@@ -574,6 +574,10 @@ export const STAT_KEYS = [
   // (the clutch's: how much torque it holds, and the rpm the auto-clutch launches at — the quick 0–100 estimate doesn't see it)
   { key: 'clutch', label: 'Clutch holds', unit: 'Nm', dec: 0, up: true, extra: true, of: s => s.spec?.clutch?.maxTorque },
   { key: 'launch', label: 'Launch rpm', unit: 'rpm', dec: 0, up: true, extra: true, of: s => s.spec?.clutch?.auto?.launchRpm },
+  // (a nitro kit's, physics/nitro.js: the peak power while it fires — the power itself without one — and how long a full
+  // bottle lasts held down, none without one)
+  { key: 'nitroPower', label: 'Power with nitro', unit: 'hp', dec: 0, up: true, extra: true, of: s => s.totals?.peakPower ? s.totals.peakPower.hp * (1 + (s.spec?.nitro?.capacity > 0 ? s.spec.nitro.power ?? 0 : 0)) : null },
+  { key: 'nitroTime', label: 'Nitro lasts', unit: 's', dec: 0, up: true, extra: true, of: s => s.spec ? (s.spec.nitro?.capacity > 0 ? s.spec.nitro.capacity : 0) : null },
 ];
 
 // The main things a part changes, in a few words ("+62 hp", "−7 kg")
@@ -651,14 +655,17 @@ function breakdownOf(key, before, after, db, stateBefore, stateAfter) {
       if (!s.spec) return null;
       let cd = s.spec.aero.dragCoefficient, down = -(s.spec.aero.front.liftCoefficient + s.spec.aero.rear.liftCoefficient);
       for (const a of s.spec.aeroParts || []) { const k = angleScale(a.part.aero, a.angle); cd += a.part.aero.dragCoefficient * k; down += -a.part.aero.liftCoefficient * k; }
-      return { power: s.totals.peakPower.hp, mass: s.spec.mass, grip: s.totals.rating.estimates.grip, cd, down, gear: s.spec.gearbox.finalDrive * s.spec.gearbox.ratios[0] / s.spec.wheels.radius, fade: s.spec.brakes.fade.startTemp, radius: s.spec.wheels.radius * 1000, lock: s.totals.steering?.lock ?? 0, pressure: s.spec.brakes.maxPressureBar, cool: s.totals.brakes?.cooling ?? 0 };
+      return { power: s.totals.peakPower.hp, mass: s.spec.mass, grip: s.totals.rating.estimates.grip, cd, down, gear: s.spec.gearbox.finalDrive * s.spec.gearbox.ratios[0] / s.spec.wheels.radius, fade: s.spec.brakes.fade.startTemp, radius: s.spec.wheels.radius * 1000, lock: s.totals.steering?.lock ?? 0, pressure: s.spec.brakes.maxPressureBar, cool: s.totals.brakes?.cooling ?? 0,
+        nos: s.spec.nitro?.capacity > 0 ? (s.spec.nitro.power ?? 0) * 100 : 0, bottle: s.spec.nitro?.capacity > 0 ? s.spec.nitro.capacity : 0 };
     };
     const A = f(before), B = f(after);
     const factors = {
       top: [['Power', 'peak', 'power', 'hp', 0, true], ['Drag', 'drag coefficient', 'cd', '', 3, false], ['Wheel size', 'radius', 'radius', 'mm', 0, true]],
-      accel: [['Power', 'peak', 'power', 'hp', 0, true], ['Weight', '', 'mass', 'kg', 0, false], ['Grip', 'the tyres', 'grip', 'g', 2, true], ['Gearing', '1st gear, at the wheels', 'gear', '', 1, true]],
+      accel: [['Power', 'peak', 'power', 'hp', 0, true], ['Weight', '', 'mass', 'kg', 0, false], ['Grip', 'the tyres', 'grip', 'g', 2, true], ['Gearing', '1st gear, at the wheels', 'gear', '', 1, true], ['Nitro', 'more torque while it fires, when the tyres hold', 'nos', '%', 0, true]],
       braking: [['Grip', 'the tyres', 'grip', 'g', 2, true], ['Weight', '', 'mass', 'kg', 0, false], ['Brake fade', 'starts at', 'fade', '°C', 0, true], ['Downforce', 'lift coefficient', 'down', '', 3, true]],
-      rating: [['Power', 'peak', 'power', 'hp', 0, true], ['Weight', '', 'mass', 'kg', 0, false], ['Grip', 'the tyres', 'grip', 'g', 2, true], ['Drag', 'drag coefficient', 'cd', '', 3, false]],
+      rating: [['Power', 'peak', 'power', 'hp', 0, true], ['Weight', '', 'mass', 'kg', 0, false], ['Grip', 'the tyres', 'grip', 'g', 2, true], ['Drag', 'drag coefficient', 'cd', '', 3, false], ['Nitro', 'boost on the 0–100 run', 'nos', '%', 0, true]],
+      nitroPower: [['Power', 'peak, without nitro', 'power', 'hp', 0, true], ['Nitro', 'more torque while it fires', 'nos', '%', 0, true]],
+      nitroTime: [['Bottle', 'held down, from full', 'bottle', 's', 0, true]],
       turning: [['Steering lock', 'the front wheels at full lock', 'lock', '°', 1, true]],
       bite: [['Line pressure', 'at full pedal: more bite for the same press', 'pressure', 'bar', 0, true]],
       fade: [['Brake fade', 'starts at', 'fade', '°C', 0, true]],
@@ -666,6 +673,7 @@ function breakdownOf(key, before, after, db, stateBefore, stateAfter) {
     }[key] ?? [];
     for (const [name, sub, k, unit, dec, up] of factors) {
       if (!A || !B) continue;
+      if (k === 'nos' && !A.nos && !B.nos && key !== 'nitroPower') continue;   // (a car without a nitro kit: no line for it)
       const d = +(B[k] - A[k]).toFixed(dec + 1);
       row(name, `${sub ? sub + ': ' : ''}${A[k].toFixed(dec)} → ${B[k].toFixed(dec)}${unit ? ' ' + unit : ''}`, d, up);
     }

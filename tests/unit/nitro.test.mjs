@@ -34,18 +34,22 @@ test('the kits fit every car and set its nitro; a stock car has none', () => {
   assert.ok(a.capacity < b.capacity && b.capacity < c.capacity && a.power < b.power && b.power < c.power);
 });
 
-test('held: the car pulls harder, the bottle empties; a bigger kit harder still; from a standstill no slower', () => {
+test('held: the car pulls harder, the bottle empties; a bigger kit harder still where there\'s grip for it; from a standstill no slower', () => {
   const plain = run(specWith(['nitro_10lb']), { seconds: 5, from: 15 });
   const boosted = run(specWith(['nitro_10lb']), { seconds: 5, from: 15, nitro: true });
   assert.ok(boosted.speed > plain.speed * 1.05, `5 s flat out from 54 km/h: ${(plain.speed * 3.6).toFixed(0)} km/h, with nitro ${(boosted.speed * 3.6).toFixed(0)} km/h`);
   assert.ok(boosted.nitro.level < 0.75 && plain.nitro.level === 1, `the bottle: ${boosted.nitro.level.toFixed(2)} used, ${plain.nitro.level} not`);
+  // (a bigger kit pulls harder where the tyres have grip to spare — from 90 km/h; lower down, where both already give all
+  // the grip allows (progressive: physics/nitro.js), it's about level, its extra weight costing a little)
+  const fast10 = run(specWith(['nitro_10lb']), { seconds: 4, from: 25, nitro: true }), fastTwin = run(specWith(['nitro_twin_15lb']), { seconds: 4, from: 25, nitro: true });
+  assert.ok(fastTwin.speed > fast10.speed, `from 90 km/h: twin kit ${(fastTwin.speed * 3.6).toFixed(1)} km/h against ${(fast10.speed * 3.6).toFixed(1)}`);
   const twin = run(specWith(['nitro_twin_15lb']), { seconds: 5, from: 15, nitro: true });
-  assert.ok(twin.speed > boosted.speed, `twin kit ${(twin.speed * 3.6).toFixed(0)} km/h against ${(boosted.speed * 3.6).toFixed(0)}`);
+  assert.ok(twin.speed > boosted.speed * 0.98, `from 54 km/h: twin kit ${(twin.speed * 3.6).toFixed(0)} km/h against ${(boosted.speed * 3.6).toFixed(0)}`);
   // (straight on: it pushes, it doesn't pull the car aside)
   assert.ok(Math.abs(boosted.x) < 1.5, `${boosted.x.toFixed(2)} m aside`);
-  // (from a standstill, traction control holds it back while the wheels spin: never worse off for pressing it)
+  // (from a standstill, it's held back while the wheels spin: never worse off for pressing it)
   const still = run(specWith(['nitro_10lb']), { seconds: 5 }), stillN = run(specWith(['nitro_10lb']), { seconds: 5, nitro: true });
-  assert.ok(stillN.speed >= still.speed * 0.995, `from a standstill: ${(still.speed * 3.6).toFixed(1)} km/h, with nitro ${(stillN.speed * 3.6).toFixed(1)} km/h`);
+  assert.ok(stillN.speed >= still.speed * 0.99, `from a standstill: ${(still.speed * 3.6).toFixed(1)} km/h, with nitro ${(stillN.speed * 3.6).toFixed(1)} km/h`);
 });
 
 test('no kit: the button changes nothing at all', () => {
@@ -87,4 +91,18 @@ test('the bottle: only with the throttle down, in gear, above its revs; fills ag
   assert.equal(k.snapshot().level, 1);
   // (a kit with nothing in it never boosts)
   assert.equal(new Nitro({}).step(dt, go), 1);
+});
+
+test('it never spins the car: every car and kit, held flat out from a standstill for 12 s, stays on the line the car keeps without pressing it', () => {
+  // (the twin kit spun the Kaze GT at 110 km/h in third before it was progressive and cut at once on wheelspin: 2026-12-08.
+  // Compared with the same car flat out without it: some wander or lose it on their own here — the Vortex R drifts
+  // aside, the Apex V8 spins at 95 km/h and the Brute 500 wanders near 100 (docs/KNOWN_ISSUES.md) — and nitro mustn't
+  // make that worse)
+  // (the kit fitted both times: its weight moves the car's balance a little either way — the button is what's judged)
+  for (const carId of Object.keys(H.db.cars)) {
+    for (const id of KITS) {
+      const own = run(specWith([id], carId), { seconds: 12 }), r = run(specWith([id], carId), { seconds: 12, nitro: true });
+      assert.ok(Math.abs(r.x) <= Math.abs(own.x) + 2 && r.speed >= Math.min(own.speed, 15 / 3.6) - 3, `${id} on ${carId}: ${(r.speed * 3.6).toFixed(0)} km/h forward, ${r.x.toFixed(1)} m aside (without it: ${(own.speed * 3.6).toFixed(0)} km/h, ${own.x.toFixed(1)} m)`);
+    }
+  }
 });

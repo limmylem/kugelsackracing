@@ -90,7 +90,8 @@ test('the stock build is the Phase 1 starter car on the new model', () => {
   // (Phase 8 Step 1: what it sounds like — spec.audio, from its parts' sound blocks)
   // (the wheels' static camber — none — for a camber kit to set)
   // (the boat kit, a nitro kit: none on a stock car)
-  const damage = k => k.startsWith('damage.') || k === 'wheels.rimRadius' || k.startsWith('suspension.antiRoll.') || k.startsWith('suspension.camber.') || k === 'wheels.lift' || /^(cooling|soundMod|cosmetic|audio|boat|nitro)\./.test(k);
+  // (the weather: the tyres' compound and width — physics/weather.js)
+  const damage = k => k.startsWith('damage.') || k === 'tyre.compound' || k === 'tyre.width' || k === 'wheels.rimRadius' || k.startsWith('suspension.antiRoll.') || k.startsWith('suspension.camber.') || k === 'wheels.lift' || /^(cooling|soundMod|cosmetic|audio|boat|nitro)\./.test(k);
   const same = k => !k.startsWith('model.') && !(k in MODEL_V2) && !step4(k) && !fixes(k) && !damage(k);
   assert.deepEqual(Object.keys(b).filter(same).sort(), Object.keys(a).filter(same).sort());
   for (const k of Object.keys(a).filter(same)) assert.equal(b[k], a[k], k);
