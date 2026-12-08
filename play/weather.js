@@ -128,7 +128,7 @@ export async function createWorldWeather({ THREE, w, shared }) {
   // ---- the panel: the weather, the road, what's coming ----
   const box = document.createElement('div');
   box.id = 'weatherBox';
-  box.style.cssText = 'position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:21;min-width:150px;color:#fff;background:rgba(10,14,20,.55);border-radius:10px;padding:6px 11px;font:13px/1.35 Barlow,system-ui,sans-serif;text-shadow:0 1px 2px #000a;pointer-events:none;text-align:center';
+  box.style.cssText = 'position:fixed;top:300px;right:12px;width:196px;box-sizing:border-box;z-index:21;color:#fff;background:rgba(10,14,20,.55);border-radius:10px;padding:6px 11px;font:13px/1.35 Barlow,system-ui,sans-serif;text-shadow:0 1px 2px #000a;pointer-events:none;text-align:center;font-size:12.5px';
   document.body.append(box);
   let shown = '', panelAt = 0, flashT = 0, nextBolt = 4 + Math.random() * 10;
   const ROAD = () => road.ice > 0.15 ? 'ice' : road.snow > 0.5 ? 'snow' : road.water > 1.2 ? 'flooded' : road.water > 0.25 ? 'wet' : road.water > 0.04 ? 'damp' : null;
@@ -140,6 +140,10 @@ export async function createWorldWeather({ THREE, w, shared }) {
     if (W.next && !forced) lines.push(`<span style="opacity:.75">${`${W.next.icon} ` + t('weather.next', { kind: t(`weather.kind.${W.next.kind}`), minutes: Math.max(1, Math.round(W.next.inMs / 60000)) })}</span>`);
     const html = lines.join('<br>');
     if (html !== shown) { box.innerHTML = html; shown = html; }
+    // (on the right, under the minimap and the place you're at — clear of the directions and the banners at the top
+    // centre: play/turnHud.js)
+    const under = w.whereBox?.getBoundingClientRect?.(), top = under && under.height ? Math.round(under.bottom + 8) : 300;
+    if (box.style.top !== `${top}px`) box.style.top = `${top}px`;
   }
 
   const api = {

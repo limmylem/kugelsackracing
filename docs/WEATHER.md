@@ -87,7 +87,8 @@ calls it for each wheel. The figures follow published tyre-road friction measure
 - **Storms.** A storm has lightning, with thunder after it: the nearer the strike, the sooner and louder.
 - **Sound.** Rain and wind have their own sound, which grows with the weather.
 - **Headlights.** Headlights come on in fog and under heavy cloud.
-- **The panel.** A small panel at the top of the screen shows:
+- **The panel.** A small panel on the right, under the minimap and the place name (clear of the turn directions at the
+  top), shows:
   - the weather and the temperature (in °F where the player uses imperial units)
   - the road: damp, wet, standing water, snow or ice
   - "Aquaplaning!" while you are
