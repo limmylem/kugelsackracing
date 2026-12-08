@@ -25,6 +25,11 @@
       "type": "number",
       "minimum": 0
     },
+    "guestStartingMoney": {
+      "type": "number",
+      "minimum": 0,
+      "description": "What a player with no account (no server: everyone) starts with — once a save, older saves topped up to it (garage/player/service.js guestStart)"
+    },
     "startingCar": {
       "type": "string",
       "pattern": "^[a-z0-9_]+$",

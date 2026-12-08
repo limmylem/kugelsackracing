@@ -2,6 +2,7 @@
   "_note": "Money in the game (garage/player). Prices are the parts' and cars' own (their files). Selling: sell (garage/shop.js sellValue) — worth × ratio less a share of the repairs. The shop, kits, sales, locks, the used lot and garage space: shop (docs/SHOP.md). Repairing to 100%: price × repair.perPoint × the points missing, at least repair.minimum (dents with no points missing: the minimum). The body shell repairs the same way from its own price (car.json shell.price), plus repair.breakable for each broken window or light. A part with mechanical damage (bent, leaking, worn: garage/mechanical.js) costs price × repair.mechanical more to put right (at least repair.minimum). Parts that go on a group of sockets (wheels, tyres, spacers) are bought as a set of that many. A new car costs its class's carPrices × its priceFactor (car.json).",
   "currency": "$",
   "startingMoney": 6000,
+  "guestStartingMoney": 100000,
   "startingCar": "starter_car",
   "starterChoices": ["starter_car", "hana_roadster"],
   "sell": {

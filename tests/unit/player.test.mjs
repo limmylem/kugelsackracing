@@ -327,3 +327,22 @@ test('a player whose id prefix is all digits: the id counter stays small across 
   assert.ok(again.profile.nextId < 1000, `next id ${again.profile.nextId}`);
   assert.ok(again.profile.nextId >= profile.nextId, 'and still past every id used');
 });
+
+test('a guest (no account) starts with the guests\' starting money: once, older saves topped up, never down', async () => {
+  const s = new LocalPlayerService({ db, storage: new MemoryStorage() });
+  await s.init();
+  const want = db.economy.guestStartingMoney;
+  assert.ok(want > db.economy.startingMoney);
+  let r = await s.guestStart();
+  assert.equal(r.added, want - db.economy.startingMoney);
+  assert.equal(s.profile.money, want);
+  await s.addMoney(-50_000);
+  r = await s.guestStart();
+  assert.equal(r.added, undefined, 'only once a save');
+  assert.equal(s.profile.money, want - 50_000);
+  const rich = new LocalPlayerService({ db, storage: new MemoryStorage() });
+  await rich.init(); await rich.addMoney(500_000);
+  const before = rich.profile.money;
+  await rich.guestStart();
+  assert.equal(rich.profile.money, before, 'never less than you had');
+});

@@ -66,6 +66,7 @@ export const METHODS = {
   basicRepair: '(carInstanceId) the safety net: a car that can\'t be driven, whose player can\'t afford to make it drivable, made just drivable, free',
   damageCar: '(carInstanceId, { parts: { instanceId: { condition, hits, damage, attach } }, shell: { condition, hits, broken } }, { cause }) crash damage from driving (hits: the dents a crash made, garage/damage.js; damage: a part\'s mechanical damage block as it is now, garage/mechanical.js; attach: loose or detached): conditions only go down, parts only come further off; allowed while driving',
   sessionReset: '(carInstanceId, { kind: \'test\' | \'race\' }) back on the road in a session: what comes back on by its rules (data/sessions.json reset), free',
+  guestStart: '(amount) a guest\'s starting money (economy.guestStartingMoney): the save topped up to it once → { added }',
   markHint: '(id) a first-time hint seen (garage/hints.js): it isn\'t shown again',
   wearPart: '(instanceId, condition, { cause }) damage from driving (an over-revved engine): the condition only goes down; allowed while driving',
   installPart: '(carInstanceId, instanceId, { socket, auto }) fit a copy the player has (auto: what\'s in the way comes off and goes back)',
@@ -517,6 +518,17 @@ export class LocalPlayerService extends PlayerService {
     });
   }
   // A first-time hint seen (garage/hints.js): kept, so it isn't shown again
+  // A player with no account (no server: everyone plays as a guest) starts with economy.guestStartingMoney — once a
+  // save: a new one, or one made before, topped up to it (never down); the save remembers it was done (its hints)
+  guestStart(amount = this.db.economy?.guestStartingMoney ?? 0) {
+    return this.#change('guest', p => {
+      if (p.hints?.includes('guestStartMoney') || !(amount > 0)) return {};
+      const added = Math.max(0, Math.round(amount) - p.money);
+      p.money += added;
+      p.hints = [...(p.hints ?? []), 'guestStartMoney'];
+      return { result: { added } };
+    });
+  }
   markHint(id) {
     return this.#change('hint', p => {
       if (typeof id !== 'string' || !/^[a-zA-Z0-9_]+$/.test(id)) return { error: 'A hint id, please.' };

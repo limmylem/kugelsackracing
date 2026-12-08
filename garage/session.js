@@ -107,6 +107,9 @@ async function create() {
       player = new LocalPlayerService({ db, storage: new MemoryStorage(), quests, questGate });
       loaded = await player.init();
     }
+    // (playing without an account — no server, or nobody signed in: the guests' starting money, data/economy.json
+    // guestStartingMoney, once a save, older saves topped up to it)
+    { const g = await player.guestStart(); if (g.ok && g.added) loaded = { ...loaded, updatedState: g.updatedState }; }
     // (no server: the ROADBOOK runs on this device, counting this save's races, cars and parts)
     if (!A?.server) void import('../roadbook/client.js').then(m => m.roadbook().useLocal(player)).catch(err => console.warn(`The ROADBOOK isn't on this time (${err.message}).`));
   }
